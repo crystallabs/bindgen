@@ -38,7 +38,7 @@ module Bindgen
     #
     # It's possible to fall back to the character expansion: `{NAME|%}`
     def self.template(haystack : String, replacement : String? = nil, env = ENV) : String
-      haystack.gsub(/(%)|\{([^}|]+)(?:\|([^}]+))?\}/) do |_, match|
+      haystack.gsub(/(%)|\{([^}|]+)(?:\|([^}]*))?\}/) do |_, match|
         expansion = match[1]?
         env_var = match[2]?
         alternative = match[3]?

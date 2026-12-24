@@ -46,6 +46,11 @@ describe "Util" do
         Bindgen::Util.template("Foo {UNSET|Okay} Bar", "TEMPL", env: env).should eq("Foo Okay Bar")
       end
 
+      it "falls back to an empty default" do
+        env = {} of String => String
+        Bindgen::Util.template("Foo{UNSET|} Bar", "TEMPL", env: env).should eq("Foo Bar")
+      end
+
       it "falls back to character expansion" do
         env = {} of String => String
         Bindgen::Util.template("Foo {UNSET|%} Bar", "TEMPL", env: env).should eq("Foo TEMPL Bar")
