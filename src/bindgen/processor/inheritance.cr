@@ -155,6 +155,7 @@ module Bindgen
         # into, which an `Impl` class of an abstract base needs too.
         list = bases.flat_map do |base, moved|
           candidates = base.origin.wrap_methods + ancestor_virtuals(base.origin) + moved_virtuals(base.origin)
+          candidates += ancestor_members(base.origin) if moved
           methods = candidates.select do |method|
             if method.virtual?
               known = moved ? known_virtuals : known_public_virtuals
@@ -190,6 +191,22 @@ module Bindgen
         return [] of Parser::Method unless base = split_bases(klass)[0]
 
         base.origin.wrap_methods.select(&.virtual?) + ancestor_virtuals(base.origin) + moved_virtuals(base.origin)
+      end
+
+      # Non-virtual methods *klass* inherits from its wrapped ancestors.  A class
+      # with *klass* as further base doesn't inherit them in Crystal either.
+      private def ancestor_members(klass : Parser::Class) : Array(Parser::Method)
+        first, others = split_bases(klass)
+
+        methods = others.flat_map do |base|
+          (base.origin.wrap_methods + ancestor_members(base.origin))
+            .map { |method| move_method(method, klass.name, base.origin.name) }
+        end
+        methods = first.origin.wrap_methods + ancestor_members(first.origin) + methods if first
+
+        methods.select do |method|
+          method.member_method? && !method.virtual? && klass.methods.none? { |m| m.name == method.name }
+        end
       end
 
       # Virtual methods of the further bases of *klass*, as moved into *klass*

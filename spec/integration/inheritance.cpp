@@ -431,3 +431,124 @@ template <typename T> struct SpecifiedTemplate {
   virtual T nothrow(T x) noexcept { return x; }
   T call(T x) { return nothrow(x); }
 };
+
+// Abstract only by its destructor.
+struct PureDestructor {
+  virtual ~PureDestructor() = 0;
+  virtual int area() { return 7; }
+  int callArea() { return area(); }
+};
+
+inline PureDestructor::~PureDestructor() { }
+
+// Two bases with the same virtual method: an override in the C++ sub-class
+// would replace both.
+struct FirstSized {
+  virtual ~FirstSized() { }
+  virtual int size() { return 1; }
+  int firstSize() { return size(); }
+};
+
+struct SecondSized {
+  virtual ~SecondSized() { }
+  virtual int size() { return 2; }
+  int secondSize() { return size(); }
+};
+
+struct BothSized : FirstSized, SecondSized { };
+
+// If both are pure, it implements both.
+struct FirstPure {
+  virtual ~FirstPure() { }
+  virtual int size() = 0;
+  int firstSize() { return size(); }
+};
+
+struct SecondPure {
+  virtual ~SecondPure() { }
+  virtual int size() = 0;
+  int secondSize() { return size(); }
+};
+
+struct BothPure : FirstPure, SecondPure { };
+
+// The pure method can't be wrapped, so no Crystal class can implement it.
+struct Unwrappable;
+
+struct NotSubclassable {
+  virtual ~NotSubclassable() { }
+  virtual int value(Unwrappable &&a) = 0;
+  static NotSubclassable *create();
+};
+
+struct Unwrappable { int a; };
+struct Implementation : NotSubclassable {
+  int value(Unwrappable &&a) override { return 8; }
+};
+
+inline NotSubclassable *NotSubclassable::create() { return new Implementation; }
+
+struct Operators {
+  int v = 3;
+  virtual ~Operators() { }
+  virtual bool operator==(const Operators &other) const { return v == other.v; }
+  virtual int operator[](int i) const { return v * i; }
+  virtual int operator()(int a, int b) const { return v + a + b; }
+  virtual int operator-() const { return -v; }
+  virtual Operators &operator++() { ++v; return *this; }
+  virtual Operators &operator++(int) { v += 100; return *this; }
+  virtual operator bool() const { return v != 0; }
+
+  int useAll() {
+    ++*this;
+    (*this)++;
+    return (*this)[2] + (*this)(1, 2) * 1000 + -*this + (*this == *this) * 1000000 + bool(*this);
+  }
+};
+
+// The converted result has to exist after the call.
+struct Directory {
+  std::string path = "/";
+  virtual ~Directory() { }
+  virtual const std::string &current() const { return path; }
+  std::string callCurrent() const { return current(); }
+};
+
+// Passed as `Float64`, which isn't a type of the `lib`.
+struct Money {
+  double v;
+  explicit Money(double a = 1.5) : v(a) { }
+  operator double() const { return v; }
+};
+
+struct Shop {
+  virtual ~Shop() { }
+  virtual Money price(Money m) { return Money(m.v * 2); }
+  double callPrice() { return price(Money(1)).v; }
+};
+
+// Crystal inherits from the first base only, so the methods the second one
+// inherits have to be copied too.
+struct Lowest {
+  int low() { return 5; }
+  int redefined() { return 1; }
+};
+
+struct Aside {
+  int beside() { return 6; }
+};
+
+struct Lower : Lowest, Aside {
+  virtual ~Lower() { }
+  virtual int lowerVirtual() { return 8; }
+  int lower() { return 7; }
+  int redefined() { return 2; }
+};
+
+struct Upper : Lower { };
+
+struct FirstOfTwo {
+  virtual ~FirstOfTwo() { }
+};
+
+struct OfTwo : FirstOfTwo, Upper { };

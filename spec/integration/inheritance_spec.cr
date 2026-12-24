@@ -184,6 +184,15 @@ describe "single and multiple inheritance feature" do
           clone.as(Test::Square).sides.should eq(4)
         end
       end
+
+      it "has the methods the second base inherits" do
+        subject = Test::OfTwo.new
+        subject.low.should eq(5)
+        subject.beside.should eq(6)
+        subject.lower.should eq(7)
+        subject.lower_virtual.should eq(8)
+        subject.redefined.should eq(2)
+      end
     end
   end
 end

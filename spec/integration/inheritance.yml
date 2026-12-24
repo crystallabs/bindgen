@@ -10,6 +10,12 @@ processors:
   - sanity_check
 
 classes:
+  Lowest: Lowest
+  Aside: Aside
+  Lower: Lower
+  Upper: Upper
+  FirstOfTwo: FirstOfTwo
+  OfTwo: OfTwo
   Base: Base
   AbstractThing: AbstractThing
   Subclass: Subclass
