@@ -217,7 +217,7 @@ static void runTypeInfoResult(TypeInfoResult &info, const clang::ClassTemplateSp
 
 			LiteralData data;
 			TypeHelper::readValue(data, var_decl->getType(), ctx, var_decl->getInit());
-			*trait = data.container.bool_value;
+			if (data.kind == LiteralData::BoolKind) *trait = data.container.bool_value;
 		}
 	}
 }
