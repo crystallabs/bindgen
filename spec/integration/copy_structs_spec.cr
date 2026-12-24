@@ -131,6 +131,7 @@ describe "copied structure functionality" do
           offsetof(Test::Binding::Packed, @i).should eq(Test::Funcs.packed_offset_i)
           offsetof(Test::Binding::Packed, @p).should eq(Test::Funcs.packed_offset_p)
           sizeof(Test::Binding::PackedMember).should eq(Test::Funcs.packed_member_size)
+          sizeof(Test::Binding::PackedLast).should eq(Test::Funcs.packed_last_size)
         end
 
         it "passes them by value" do

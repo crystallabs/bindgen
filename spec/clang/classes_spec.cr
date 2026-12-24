@@ -87,13 +87,19 @@ describe "clang tool classes feature" do
         struct PackedTwo { char c; int i; };
         struct NoEffect { char c; short s; };
         #pragma pack(pop)
+        struct Member { char c; int i __attribute__((packed)); int j; };
+        struct Shorter { int i __attribute__((packed)); char c; };
+        struct Unmoved { int i; int j __attribute__((packed)); int k; };
         CPP
-      "-c Plain -c Packed -c PackedTwo -c NoEffect",
+      "-c Plain -c Packed -c PackedTwo -c NoEffect -c Member -c Shorter -c Unmoved",
       classes: {
         Plain:     {packAlignment: 0, byteSize: 8},
         Packed:    {packAlignment: 1, byteSize: 5},
         PackedTwo: {packAlignment: 2, byteSize: 6},
         NoEffect:  {packAlignment: 0, byteSize: 4},
+        Member:    {packAlignment: 1, byteSize: 12},
+        Shorter:   {packAlignment: 1, byteSize: 5},
+        Unmoved:   {packAlignment: 0, byteSize: 12},
       },
     )
   end

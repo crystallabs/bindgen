@@ -144,9 +144,27 @@ bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMe
 	return true;
 }
 
+// Has *record*, which isn't packed itself, a member which is, and which is at
+// another offset, or makes the record smaller, thereby?
+static bool hasPackedMember(const clang::CXXRecordDecl *record) {
+	if (record->isDependentType() || record->isInvalidDecl()) return false;
+
+	clang::ASTContext &ctx = record->getASTContext();
+	for (const clang::FieldDecl *field : record->fields()) {
+		if (!field->hasAttr<clang::PackedAttr>() || field->isBitField()) continue;
+
+		const clang::ASTRecordLayout &layout = ctx.getASTRecordLayout(record);
+		uint64_t align = ctx.getTypeAlign(field->getType());
+		if (layout.getFieldOffset(field->getFieldIndex()) % align != 0 || ctx.toBits(layout.getSize()) % align != 0)
+			return true;
+	}
+
+	return false;
+}
+
 // Returns the alignment limit in bytes the packing of *record* sets, if it
-// moves any of its members: 1 for `__attribute__((packed))`, or N for
-// `#pragma pack(N)`.  Returns 0 if the record isn't packed, or the packing
+// moves any of its members: 1 for `__attribute__((packed))`, also of a member
+// itself, or N for `#pragma pack(N)`.  Returns 0 if the record isn't packed, or the packing
 // doesn't change its layout.
 static int packAlignment(const clang::CXXRecordDecl *record) {
 	clang::ASTContext &ctx = record->getASTContext();
@@ -157,7 +175,7 @@ static int packAlignment(const clang::CXXRecordDecl *record) {
 	} else if (auto *pack = record->getAttr<clang::MaxFieldAlignmentAttr>()) {
 		limit = pack->getAlignment() / ctx.getCharWidth();
 	} else {
-		return 0;
+		return hasPackedMember(record) ? 1 : 0;
 	}
 
 	for (const clang::FieldDecl *field : record->fields()) {

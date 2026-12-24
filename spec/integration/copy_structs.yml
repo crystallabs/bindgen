@@ -19,6 +19,7 @@ classes:
   PlainPoint: PlainPoint
   Packed: Packed
   PackedMember: PackedMember
+  PackedLast: PackedLast
   PaddedInline: PaddedInline
   PaddedMember: PaddedMember
   PaddedEnd: PaddedEnd
@@ -43,6 +44,7 @@ types:
   PlainPoint: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   Packed: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   PackedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false }
+  PackedLast: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   PaddedInline: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedEnd: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }

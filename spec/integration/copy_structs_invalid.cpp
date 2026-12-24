@@ -151,6 +151,13 @@ struct __attribute__((packed)) PackedAligned {
   int i __attribute__((aligned(4)));
 };
 
+// `j` keeps its alignment.
+struct PackedMiddle {
+  char c;
+  int i __attribute__((packed));
+  int j;
+};
+
 union __attribute__((packed)) PackedUnion {
   char c[5];
   int i;

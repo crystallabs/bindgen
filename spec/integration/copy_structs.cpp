@@ -159,6 +159,13 @@ struct PackedMember {
 };
 
 // The C++ layout, to compare with the `lib struct`s.
+// Only the last member is packed, which packs the structure as a whole.
+struct PackedLast {
+  char c;
+  int i __attribute__((packed));
+};
+
+int packed_last_size() { return sizeof(PackedLast); }
 int packed_size() { return sizeof(Packed); }
 int packed_offset_i() { return offsetof(Packed, i); }
 int packed_offset_p() { return offsetof(Packed, p); }
