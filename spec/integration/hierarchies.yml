@@ -22,6 +22,11 @@ classes:
   PrivatePureImpl: PrivatePureImpl
   PurePair: PurePair
   OfUnwrappedPure: OfUnwrappedPure
+  ItemBase: ItemBase
+  ItemTree: ItemTree
+  ItemTree::Item: ItemTree::Item
+  ItemList: ItemList
+  ItemList::Item: ItemList::Item
   CopiedPoint: CopiedPoint
   PointReader: PointReader
 

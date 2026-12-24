@@ -70,6 +70,15 @@ describe "a configuration of class hierarchies" do
         {{ Test::OfUnwrappedPure.has_method?("shown") }}.should be_true
       end
 
+      it "tells nested sub-classes of the same name apart" do
+        tree = Test::ItemBase.make(true)
+        list = Test::ItemBase.make(false)
+        tree.should be_a(Test::ItemTree::Item)
+        list.should be_a(Test::ItemList::Item)
+        tree.to?(Test::ItemList::Item).should be_nil
+        list.to?(Test::ItemList::Item).try(&.row).should eq(2)
+      end
+
       it "passes copied structures by reference to an override" do
         Test::PointReader.new.call_all.should eq(333)
         ReaderOverride.new.call_all.should eq(456)

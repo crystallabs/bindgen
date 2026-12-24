@@ -88,6 +88,24 @@ struct OfUnwrappedPure : UnwrappedPure {
   virtual int shown() { return 2; }
 };
 
+struct ItemBase {
+  virtual ~ItemBase() { }
+  static ItemBase *make(bool tree);
+};
+
+struct ItemTree {
+  struct Item : ItemBase { int leaf() { return 1; } };
+};
+
+struct ItemList {
+  struct Item : ItemBase { int row() { return 2; } };
+};
+
+inline ItemBase *ItemBase::make(bool tree) {
+  if (tree) return new ItemTree::Item;
+  return new ItemList::Item;
+}
+
 struct CopiedPoint { int x; int y; };
 
 struct PointReader {

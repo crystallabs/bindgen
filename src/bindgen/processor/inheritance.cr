@@ -279,7 +279,7 @@ module Bindgen
                       raise "BUG: A pointer to #{target.origin.name} must be nilable"
 
         method = Parser::Method.build(
-          name: "CAST_#{target.mangled_name}",
+          name: "CAST_#{target.origin.binding_name}",
           return_type: return_type,
           arguments: [] of Parser::Argument,
           class_name: host.origin.name,
@@ -453,7 +453,7 @@ module Bindgen
         demodulized = name.gsub(/.*::/, "").underscore
 
         Parser::Method.build(
-          name: "AS_#{to.mangled_name}",
+          name: "AS_#{to.origin.binding_name}",
           return_type: to.origin.as_type(pointer: 1).never_nil, # A cast of self
           arguments: [] of Parser::Argument,
           class_name: from.origin.name,
