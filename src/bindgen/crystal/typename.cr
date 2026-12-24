@@ -90,6 +90,8 @@ module Bindgen
         end
 
         if name = rules.lib_type
+          # A type converted to one of Crystal, like `binding_type: Int64`
+          in_lib &&= !Generator::Crystal::CRYSTAL_TYPES.includes?(name.split("::").first) unless rules.copy_structure?
           {name, in_lib}
         else
           {type.base_name, in_lib}
