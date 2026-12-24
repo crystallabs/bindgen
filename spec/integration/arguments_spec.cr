@@ -72,6 +72,24 @@ describe "the argument translation functionality" do
       it "deduces nilability of pointer type defaulting to NULL" do
         check_default_arg("nilable", Test::Defaults?, nil)
       end
+
+      it "assigns by a setter whose further arguments have defaults" do
+        subject = Test::Setters.new
+        subject.font = 3
+        subject.value.should eq(3)
+        subject.set_font(3, "family".to_unsafe)
+        subject.value.should eq(-3)
+        subject.size = 4
+        subject.value.should eq(8)
+        subject.set_size(4, 3)
+        subject.value.should eq(12)
+      end
+
+      it "leaves out methods which can't be bound" do
+        names = {{ Test::Unbindable.methods.map(&.name.stringify) }}
+        names.should contain("kept")
+        (names & ["variadic", "member", "method", "complex"]).should be_empty
+      end
     end
   end
 end

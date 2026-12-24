@@ -3,6 +3,8 @@
 # Uses the default processor pipeline.
 
 classes:
+  Unbindable: Unbindable
+  Setters: Setters
   Defaults: Defaults
 
 enums:

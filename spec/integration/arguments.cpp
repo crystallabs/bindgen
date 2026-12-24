@@ -48,3 +48,18 @@ public:
     return defaults;
   }
 };
+
+struct Setters {
+  int value = 0;
+  void setFont(int font, const char *family = nullptr) { value = family ? -font : font; }
+  void setSize(int size, int factor = 2) { value = size * factor; }
+};
+
+// Methods and functions which can't be bound.
+struct Unbindable {
+  int kept() { return 1; }
+  int variadic(int count, ...) { return count; }
+  int member(int Unbindable::*pointer) { return 0; }
+  int method(int (Unbindable::*pointer)()) { return 0; }
+  double complex(_Complex double value) { return 0; }
+};

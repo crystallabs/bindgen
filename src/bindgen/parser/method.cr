@@ -246,6 +246,9 @@ module Bindgen
       # * `int foo(int a, int b, std::string c)`
       # * `int foo(int a, int b = 1)`
       #
+      # A setter like `void setFoo(int a, int b = 1)` yields `void setFoo(int a)`
+      # too, which becomes `foo=` in Crystal.
+      #
       # Note that only built-in types (These are: Integers, Floats and Booleans)
       # support an exposed default value.  For other types (Like `std::string`
       # in the example), no default value will be set.
@@ -309,6 +312,14 @@ module Bindgen
         list
       end
 
+      # Is this a setter whose further arguments all have defaults?  It can be
+      # called by `foo=` too then, unless it was renamed.
+      private def setter_with_defaults? : Bool
+        return false unless @first_default_argument == 1 && @crystal_name.nil?
+
+        (member_method? || static_method?) && @return_type.void? && /^set[_A-Z]/.matches?(@name)
+      end
+
       # Finds the indices in `@arguments` `#variants` should yield.
       private def find_variant_splits
         first_default = @first_default_argument
@@ -316,6 +327,7 @@ module Bindgen
 
         # If we're here, the method has default arguments.
         splits = [] of Int32
+        splits << 1 if setter_with_defaults? && @arguments[1].has_exposed_default?
         seen_non_exposed = false
 
         # Split if the argument has a default value (In C++), but its default
