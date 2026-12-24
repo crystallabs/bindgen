@@ -181,4 +181,18 @@ describe "clang tool functions feature" do
       ],
     )
   end
+
+  it "keeps the string defaults of functions bound as methods" do
+    clang_tool(
+      <<-CPP,
+        struct P { int x; };
+        int calc(const P &p, const char *s = "short", const char *t = "a string longer than the small string buffer");
+        CPP
+      "-c P -F calc",
+      "classes.P.methods.0": {
+        name:      "calc",
+        arguments: [{value: "short"}, {value: "a string longer than the small string buffer"}],
+      },
+    )
+  end
 end
