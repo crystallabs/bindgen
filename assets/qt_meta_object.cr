@@ -62,6 +62,9 @@ end
 # Conversions between Crystal values and the `void **` argument vectors of
 # the meta-object system, for `signal`, `@[Slot]` and `qt_property`.
 module BindgenMeta
+  # The meta-objects of the instances of generic classes, by type id.
+  GENERIC_META_OBJECTS = {} of ::Int32 => ::Pointer(Void)
+
   # The C++ type name of *type* in the meta-object tables: a string literal.
   # *type* is resolved, or absolute: a Crystal enum is named after *scope*,
   # the class's name.
@@ -282,14 +285,24 @@ end
             BG_SIGNAL_\{{ m.name.upcase }} = \{{ i }}
           \{% end %}
 
-          @@bg_meta_object = Pointer(Void).null
+          # A class variable of a generic class would be shared by its instances
+          \{% generic = !@type.type_vars.empty? %}
+          \{% unless generic %}
+            @@bg_meta_object = Pointer(Void).null
+          \{% end %}
 
           # The meta-object of this class, built on first use.
           def self.bg_meta_object : Void*
             # A subclass without meta members shares it.  It has class
             # variables of its own.
             return \{{ @type }}.bg_meta_object unless self == \{{ @type }}
-            return @@bg_meta_object unless @@bg_meta_object.null?
+            \{% if generic %}
+              if bg_built = ::%MODULE%::BindgenMeta::GENERIC_META_OBJECTS[\{{ @type }}.crystal_instance_type_id]?
+                return bg_built
+              end
+            \{% else %}
+              return @@bg_meta_object unless @@bg_meta_object.null?
+            \{% end %}
 
             \{% class_name = @type.name.stringify.split("::").last %}
             ::%MODULE%::Binding.bg_qt_meta_register_types # The containers, before their names are looked up
@@ -361,7 +374,11 @@ end
               \{{ @type }}.bg_metacall(bg_crystal, bg_call, bg_id, bg_argv)
             end
             ::%MODULE%::Binding.bindgen_qt_meta_finish(meta, \{{ @type.superclass }}.bg_meta_object, ::%MODULE%::BindgenHelper.wrap_proc(bg_metacall))
-            @@bg_meta_object = meta
+            \{% if generic %}
+              ::%MODULE%::BindgenMeta::GENERIC_META_OBJECTS[\{{ @type }}.crystal_instance_type_id] = meta
+            \{% else %}
+              @@bg_meta_object = meta
+            \{% end %}
           end
 
           # The `qt_metacall` of this class's part of the meta-object, see
