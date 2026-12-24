@@ -4,8 +4,8 @@ Invoke `crystal spec` from the project root directory to run the tests.
 
 ## Configuration
 
-You can force a specific C++ compiler through the `CC` environment variable:
-`$ CC=clang++ crystal spec`.  The default C++ compiler is used otherwise.
+The integration tests use the C++ compiler and the include paths found as the
+clang tool was configured, which writes them to `integration/spec_base.yml`.
 
 ## Unit tests
 

@@ -32,6 +32,11 @@ library: "%/ext/binding.a"
 # overload.  Defaults to `false`.
 ignore_deprecated: false
 
+# Methods to drop in every class, and functions, by name, by C++ signature or by
+# a /regular expression/, like `ignore_methods` of a type below.
+ignore_methods:
+  - d_func
+
 # Return `nil` for a null pointer to a wrapped class, so such results are
 # `T?`.  Defaults to `false`, returning a wrapper of the null pointer.
 nilable_results: false
@@ -79,8 +84,7 @@ generators:
     preamble: |-
       #include "bindgen_helper.hpp"
     # Command to build the output.  (Optional!)
-    # NOTE: Not run by the current version of bindgen.  Build the generated
-    # C++ code yourself, e.g. with a Makefile.
+    # Run in the directory of the output.  bindgen fails if the command does.
     # build: make
   # Crystal generator.  Configuration style is exactly the same.
   crystal:
@@ -102,9 +106,8 @@ find_paths:
   # have access to the result of previous searches by accessing the environment
   # variable they assigned to.
   #
-  # Attention when using conditionals: The conditionals are evaluated first,
-  # then these paths are found.  This means that you can't check for a found
-  # path in a conditional!
+  # Conditionals outside of this section can test the found paths and versions.
+  # Those inside only see the variables set before the search.
   #
   # All regular expressions in this section are matche case-sensitive and are
   # in multi-line mode (`^` will always match at the beginning of a line).
@@ -121,7 +124,7 @@ find_paths:
     # work.
     # If not found, and `optional:` is `true`, it'll still output the message,
     # but will continue.
-    error_message: Please install MyLib: http://example.com/
+    error_message: "Please install MyLib: http://example.com/"
     # Accept multiple paths?  If `true`, all matching paths will be combined
     # into a list separated by a colon (`:`), or a semi-colon (`;`) on Windows.
     # A list formatted like this can also be used as `search_path` in a later
@@ -171,8 +174,7 @@ find_paths:
       # Checks that the given sub-path exists.  The `path:` is ignored if the
       # expected `kind:` from above isn't `Directory`.
       - path: relative/to/the/tested/path/my_lib_version.h
-        # The expected kind.  Defaults to `File`.  Ignored if the `kind:` above
-        # isn't `Directory`.
+        # The expected kind.  Defaults to `File`.
         kind: Directory | File | Executable
         # Optional: Makes sure that the given string exists in the file.  Useful
         # to do a quick version string check.
@@ -184,7 +186,7 @@ find_paths:
       # tried path.  If the programs exit code signals success (`0`), the path
       # is used.  The standard output (`STDOUT`) will be hidden, the standard
       # error (`STDERR`) is shown to the user.
-      - shell: "some-tool %"
+      - shell: "some-tool '%'"
       # You can also `OR` combine multiple checks.  This checker matches if any
       # one checker in it matches.  Useful if your library renamed critical
       # files in a newer version.  You can use any checker in here:
@@ -200,8 +202,8 @@ find_paths:
       # Max version.  The highest, still accepted version string.
       max: "6.0"
       # Optional: You can capture the version string of the selected candidate
-      # in a variable.  If The selected candidate has an empty version string,
-      # the variable will be empty too.  If used with the `list:` feature, only
+      # in a variable.  If the selected candidate has no version string, the
+      # variable will not be set.  If used with the `list:` feature, only
       # the version string of the best candidate (The first one in the list)
       # will be captured.
       # If no candidate was selected, this variable will not be set.
@@ -227,7 +229,7 @@ find_paths:
       #
       # WARNING: This calls random commands on the users system, so please use
       # with caution!
-      command: "% --version"
+      command: "'%' --version"
 
 # Map of classes to bind to.  A class inheriting another class should follow
 # *after* that base-class.
@@ -261,8 +263,7 @@ enums:
     # clang parser decided it to be.
     # Flags detection is Qt specific: A enum is only then detected to be a flags
     # enum, if it's used in a `QFlags<E>` template.
-    # Defaults to being unset.
-    flags: true | false | unset
+    flags: true | false
     # Camel-case the constant names which aren't already: `COLOR_RED` turns
     # into `ColorRed`.  If `false`, they're only capitalized.
     # Defaults to `true`.
@@ -372,7 +373,7 @@ containers:
     # "Optional" for `std::optional`, converted to and from a `T?`; "Set" for
     # `std::set` and `QSet`, an `Enumerable` with `#includes?`, `#<<` and
     # `#delete`.
-    type: "Sequential", "Associative", "Pair", "Optional" or "Set"
+    type: Sequential | Associative | Pair | Optional | Set
     # access_method: C++ item access method.  Defaults to `at`, or to `value`
     #   for an optional.
     # size_method: C++ container size method.  Defaults to `size`.
@@ -405,7 +406,7 @@ parser:
   # List of include search-paths.  If omitted, only the systems default paths
   # will be searched.
   includes:
-    - %/ext/include # `%` expands to the absolute project root path.
+    - "%/ext/include" # `%` expands to the absolute project root path.
   # Path to the `bindgen-clang` binary.
   binary: path/to/bindgen-clang
   # Additional Clang flags.  Defaults to C++11:
@@ -439,7 +440,7 @@ types:
 
     # Override the kind of this type.  Changes how the type is wrapped and
     # passed around in Crystal.  Defaults to `Class`; types listed in `enums:`
-    # default to `Enum` instead, unless they're also configured in here.
+    # default to `Enum` instead.
     #
     # * `Class`: The wrapper is a Crystal `class`, a reference to the C++
     #   object.  Hence one level of indirection is removed in the wrapper: A

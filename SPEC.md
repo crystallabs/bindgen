@@ -136,15 +136,15 @@ A conversion from the wrapper towards the binding happens if any of:
 
 If a conversion happens, the precedence is as follows:
 
-1. `from_crystal` is used if set
-2. `converter` is used if set
+1. `converter` is used if set
+2. `from_crystal` is used if set
 
 Examples:
 
 1. A type with both `from_crystal` and `converter` set would be wrapped
-by using the `from_crystal` template: `my_from_crystal(arg_name)`.
-2. A type with `converter` set would be wrapped by using the `converter` module:
-   `MyConverter.unwrap(arg_name)`.
+   by using the `converter` module: `MyConverter.wrap(arg_name)`.
+2. A type with only `from_crystal` set would be wrapped by using that template:
+   `my_from_crystal(arg_name)`.
 
 A pointer to a wrapped class accepts `nil` if it defaults to `nullptr` in
 C++, or if the `nilable:` type rule lists the argument: `nilable: { setModel:
@@ -726,7 +726,7 @@ directly accessible from the instance's top level.
 struct Props {
   struct {
     int x, y; // accessible from top level
-  } point; // not wrapped
+  } point; // wrapped as a class of its own, see `InstanceProperties` in README.md
   union {
     int foo;
     struct {
@@ -741,10 +741,10 @@ struct Props {
 class Props
   def foo : Int32 end
   def foo=(foo : Int32) : Void end
-  def bar : Char end
-  def bar=(bar : Char) : Void end
-  def baz : Char end
-  def baz=(baz : Char) : Void end
+  def bar : UInt8 end
+  def bar=(bar : UInt8) : Void end
+  def baz : UInt8 end
+  def baz=(baz : UInt8) : Void end
 end
 ```
 
@@ -1174,8 +1174,8 @@ The name consists out of the following parts (in this order):
 
 1. `bg` prefix, marking it as bindgen wrapper function
 2. The qualified C++ class name
-3. Method type marker (See below)
-4. The C++ method name
+3. The C++ method name
+4. Method type marker (See below)
 5. The mangled argument list (See below)
 
 All of these parts are joined by a single underscore (`_`).
@@ -1208,7 +1208,7 @@ generated methods may use custom markers to distinguish them.
 
 1. Member method `void Foo::bar(int *&)` -> `bg_Foo_bar_int_XR`
 2. Static method: `void Foo::bar(std::string)` ->
-   `bg_Foo_STATIC_bar_std__string`
+   `bg_Foo_bar_STATIC_std__string`
 3. Method without arguments: `void Foo::bar()` -> `bg_Foo_bar_` (Trailing `_`)
 4. Operator method: `bool Foo::operator==(const Foo &)` ->
    `bg_Foo__OPERATOR_eq_const_Foo_R`
@@ -1336,8 +1336,8 @@ For each wrapped C++ function, there is at least one wrapper function generated.
 
 ### §5.1 Name rewriting
 
-The name of an enum is constantized: `enum foo_bar` is translated as
-`enum FooBar`.
+An enum is named as configured in `enums:`, which has to be a valid name of a
+Crystal type.
 
 ### §5.2 Field name rewriting
 
@@ -1371,10 +1371,10 @@ struct Calculator {
 
 ```crystal
 class Calculator
-  Plus = 0u32
-  Minus = 1u32
-  Times = 2u32
-  Divide = 3u32
+  PLUS = 0u32
+  MINUS = 1u32
+  TIMES = 2u32
+  DIVIDE = 3u32
 end
 ```
 

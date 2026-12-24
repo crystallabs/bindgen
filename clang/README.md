@@ -6,8 +6,8 @@ wanted files, and returning the found information as JSON formatted data.
 This tool is executed by `Bindgen::Parser::Runner`.  Basically, runner passes a ton
 of arguments to this tool, and captures its standard output.
 
-**Note**: If `clang++` is not in your `PATH`, provide the path to it through the
-`CLANG` environment variable: `CLANG=/my/custom/clang++ cmake .`
+**Note**: If CMake doesn't find your LLVM, or finds the wrong one, provide the
+path to it: `cmake -DLLVM_DIR=/my/custom/llvm/lib/cmake/llvm .`
 
 ## Supported Clang versions
 

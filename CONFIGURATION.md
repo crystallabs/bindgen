@@ -16,6 +16,9 @@ What each processor does is described under [Processors](README.md#processors).
    * [module](#module)
    * [cookbook](#cookbook)
    * [library](#library)
+   * [ignore_deprecated](#ignore_deprecated)
+   * [ignore_methods](#ignore_methods)
+   * [nilable_results](#nilable_results)
    * [builtin_out_arguments](#builtin_out_arguments)
    * [processors](#processors)
    * [generators](#generators)
@@ -28,8 +31,8 @@ What each processor does is described under [Processors](README.md#processors).
    * [enums](#enums)
    * [macros](#macros)
    * [functions](#functions)
-   * [member_functions](#member_functions)
       * [Function classes](#function-classes)
+   * [member_functions](#member_functions)
    * [containers](#containers)
    * [parser](#parser)
    * [types](#types)
@@ -48,12 +51,13 @@ What each processor does is described under [Processors](README.md#processors).
       * [wrapper_pass_by](#wrapper_pass_by)
       * [sub_class](#sub_class)
       * [copy_structure](#copy_structure)
+      * [bit_fields](#bit_fields)
       * [instance_variables](#instance_variables)
       * [builtin](#builtin)
       * [generate_wrapper](#generate_wrapper)
       * [generate_binding](#generate_binding)
       * [generate_superclass](#generate_superclass)
-      * [ignore_methods](#ignore_methods)
+      * [ignore_methods](#ignore_methods-1)
       * [declare_methods](#declare_methods)
       * [shadowed_by](#shadowed_by)
       * [rename](#rename)
@@ -62,6 +66,7 @@ What each processor does is described under [Processors](README.md#processors).
       * [superclass_ignore_methods](#superclass_ignore_methods)
       * [keep_alive](#keep_alive)
       * [release](#release)
+      * [parent_arguments](#parent_arguments)
       * [depends_on](#depends_on)
 
 <!--te-->
@@ -72,7 +77,8 @@ Some values are *templated* strings.  In them:
 
 * `%` is replaced by a value which depends on the key, like the project root.
   Each key below says what it is.
-* `{NAME}` is replaced by the environment variable `NAME`.
+* `{NAME}` is replaced by the environment variable `NAME`, or by nothing if it
+  isn't set.  Other braces are kept, like those of `${NAME}` or `{ code; }`.
 * `{NAME|fallback}` is replaced by `NAME`, or by `fallback` if `NAME` isn't
   set.  The fallback may be `%`: `{LIBRARY_PATH|%}`.
 
@@ -182,7 +188,6 @@ processors:
   # Graph-refining processors:
   - default_constructor
   - function_class
-  - inheritance
   - copy_structs
   - macros
   - functions
@@ -190,8 +195,9 @@ processors:
   - operators
   - filter_methods
   - extern_c
-  - instantiate_containers
   - enums
+  - instantiate_containers
+  - inheritance
   # Preliminary generation processors:
   - crystal_wrapper
   - virtual_override
@@ -214,9 +220,9 @@ keys:
 
 | Key | Description |
 |-----|-------------|
-| `output` | **Mandatory.**  The output file.  Templated, with environment variables only.  For `cpp`, a `%` in it writes one file per class, `%` being the class name. |
-| `preamble` | Text written at the start of each output file.  The C++ one has to include `bindgen_helper.hpp`. |
-| `build` | A command to build the output, run in the output's directory.  **Not run** by the current version of bindgen: Build the C++ code yourself, e.g. from `tool.sh`'s caller or a Makefile. |
+| `output` | **Mandatory.**  The output file, relative to the directory bindgen is run in.  Templated, with environment variables only.  For `cpp`, a `%` in it writes one file per class, `%` being the class name. |
+| `preamble` | Text written at the start of each output file.  The C++ one has to include `bindgen_helper.hpp`.  Templated, with environment variables only. |
+| `build` | A command to build the output, like `make`, run in the output's directory after writing it.  bindgen fails if it does.  Templated, with environment variables only.  Optional. |
 
 ```yaml
 generators:
@@ -279,7 +285,7 @@ find_paths:
       - /usr/include/mylib*
       - shell: pkg-config --cflags mylib
         regex: "-I([^ ]+)"
-    error_message: Please install MyLib: http://example.com/
+    error_message: "Please install MyLib: http://example.com/"
 ```
 
 ### Checks
@@ -293,8 +299,9 @@ All checks of `checks:` have to pass for a candidate to be accepted.
   * `contains:` a string the file has to contain.
   * `regex:` if `true`, `contains` is a regular expression.  Defaults to
     `false`.
-* `shell:` runs a command, `%` being the candidate.  The candidate passes if
-  it exits successfully.  Standard output is hidden, standard error is shown.
+* `shell:` runs a command, `%` being the candidate: quote it, as in
+  `some-tool '%'`, for paths with spaces.  The candidate passes if the command
+  exits successfully.  Standard output is hidden, standard error is shown.
 * `any_of:` a list of checks, of which one has to pass.
 
 ```yaml
@@ -327,7 +334,7 @@ All checks of `checks:` have to pass for a candidate to be accepted.
     try: [ llvm-config*, llvm-config ]
     version:
       min: "14.0"
-      command: "% --version"
+      command: "'%' --version"
       regex: "^([0-9.]+)"
       fallback: Accept
       variable: LLVM_VERSION
@@ -560,7 +567,7 @@ containers:
 | `includes` | Include search paths, in addition to the system ones.  Templated: `%` is the project root. |
 | `flags` | Flags passed to Clang.  Templated, with environment variables only.  Defaults to `["-x", "c++", "-std=c++11"]`. |
 | `defines` | Macros defined for the parse.  Defaults to `__STDC_CONSTANT_MACROS` and `__STDC_LIMIT_MACROS`. |
-| `binary` | Path of the parser tool.  Templated, with environment variables only.  Defaults to bindgen's own `clang/parser`. |
+| `binary` | Path of the parser tool.  Templated, with environment variables only.  Defaults to bindgen's own `clang/parser`.  The environment variable `BINDGEN_BIN` overrides it. |
 | `all_comments` | `true` copies plain `//` and `/* */` comments into the Crystal wrappers too, not just documentation comments.  Defaults to `false`. |
 
 ```yaml
@@ -623,7 +630,7 @@ If `true`, all methods using this type are ignored.  Useful to get started.
 ### `kind`
 
 How the type is wrapped and passed in Crystal.  Defaults to `Class`.  Types
-listed in [`enums`](#enums) default to `Enum`, unless they have rules here.
+listed in [`enums`](#enums) default to `Enum`.
 
 * `Class`: The wrapper is a Crystal `class`, a reference to the C++ object.
   One level of indirection is removed: A `T*` in C++ is a `T` in Crystal.
