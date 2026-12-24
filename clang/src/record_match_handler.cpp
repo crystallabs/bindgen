@@ -92,7 +92,7 @@ static bool isNoexcept(const clang::FunctionProtoType *type) {
 // The specifiers an override of the virtual *method* has to repeat, besides
 // `const`.
 static std::string overrideSpecifiers(const clang::CXXMethodDecl *method) {
-	llvm::SmallVector<const char *, 3> specifiers;
+	llvm::SmallVector<llvm::StringRef, 3> specifiers;
 	if (method->isVolatile()) specifiers.push_back("volatile");
 	if (method->getRefQualifier() == clang::RQ_LValue) specifiers.push_back("&");
 	if (isNoexcept(method->getType()->castAs<clang::FunctionProtoType>())) specifiers.push_back("noexcept");

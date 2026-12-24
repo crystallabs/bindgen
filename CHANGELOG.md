@@ -2,6 +2,12 @@
 
 Notable changes to bindgen.  For releases up to 0.7.0 see the Git history.
 
+## Unreleased
+
+### Fixed
+
+* The clang tool builds with LLVM 14 to 17 again.
+
 ## 0.18.0 (2026-12-24)
 
 The clang tool's output format changed: rebuild it (`cmake . && make` in

@@ -111,7 +111,8 @@ static clang::QualType mapTemplateArguments(clang::QualType qt, const clang::Tem
 		} else if (evaluate && argument.getKind() == clang::TemplateArgument::Expression &&
 		           argument.getAsExpr()->isIntegerConstantExpr(ctx)) {
 			const clang::Expr *expr = argument.getAsExpr();
-			arguments.push_back(clang::TemplateArgument(ctx, expr->EvaluateKnownConstInt(ctx), expr->getType()));
+			auto &mutableCtx = const_cast<clang::ASTContext &>(ctx); // Taken by Clang before 18
+			arguments.push_back(clang::TemplateArgument(mutableCtx, expr->EvaluateKnownConstInt(ctx), expr->getType()));
 			changed = true;
 		} else {
 			arguments.push_back(argument);

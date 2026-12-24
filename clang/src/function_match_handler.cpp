@@ -1,4 +1,5 @@
 #include "common.hpp"
+#include "clang/Basic/TargetInfo.h"
 #include "function_match_handler.hpp"
 #include "type_helper.hpp"
 
