@@ -52,6 +52,11 @@ describe Bindgen::ConfigReader::ConditionEvaluator do
     it "foo matches ^ba[tz] (= false)" do
       subject.evaluate("if_foo_matches_^ba[tz]", awaiting_if).should eq({false, unmet})
     end
+
+    it "accepts match" do
+      subject.evaluate("if_foo_match_^b.r", awaiting_if).should eq({true, met})
+      subject.evaluate("elsif foo match ^ba[tz]", unmet).should eq({false, unmet})
+    end
   end
 
   describe "underscore separation" do

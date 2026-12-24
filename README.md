@@ -1076,8 +1076,8 @@ Available conditions:
 
 * `Y_is_Z`: true if the variable Y equals Z case-sensitively.
 * `Y_isnt_Z`: true if the variable Y doesn't equal Z case-sensitively.
-* `Y_match_Z`: true if the variable Y is matched by the regular expression
-in `Z`.  The regular expression is created case-sensitively.
+* `Y_match_Z`, or `Y_matches_Z`: true if the variable Y is matched by the
+regular expression in `Z`.  The regular expression is created case-sensitively.
 * `Y_newer_or_Z`: true when variable Y is newer or equals (>=) to Z.
 Variables are treated as versions.
 * `Y_older_or_Z`: true when variable Y is older or equals (=<) to Z.
