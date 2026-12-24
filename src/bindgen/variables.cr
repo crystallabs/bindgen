@@ -47,6 +47,9 @@ module Bindgen
     }
     {% end %}
 
+    # Variables given by `--var`, which win over all others.
+    class_getter given = {} of String => String
+
     # Returns a hash of variables for a `Parser`.
     def self.build(additional = nil) : ConfigReader::VariableHash
       hsh = @@builtin.dup
@@ -55,7 +58,8 @@ module Bindgen
         hsh[key] = value
       end
 
-      hsh.merge(additional) if additional
+      hsh.merge!(@@given)
+      hsh.merge!(additional) if additional
       hsh
     end
   end

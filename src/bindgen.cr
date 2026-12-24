@@ -79,7 +79,7 @@ end
 Log.setup(log_level, Log::IOBackend.new(STDOUT, formatter: log_formatter, dispatcher: :sync))
 
 # Merge additional --var's
-Bindgen::Variables.builtin.merge!(opts.var)
+Bindgen::Variables.given.merge!(opts.var)
 
 if working_directory = opts.chdir
   Dir.cd(working_directory)
