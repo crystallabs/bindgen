@@ -323,4 +323,20 @@ describe "clang tool classes feature" do
       },
     )
   end
+
+  it "finds the signals after an access specifier with a space" do
+    clang_tool(
+      <<-CPP,
+        #define signals public
+        struct Sender {
+          signals :
+            void changed();
+          public:
+            void method();
+        };
+        CPP
+      "-c Sender",
+      classes: {Sender: {methods: [{name: "changed", type: "Signal"}, {name: "method", type: "MemberMethod"}]}},
+    )
+  end
 end

@@ -348,7 +348,8 @@ bool RecordMatchHandler::runOnStaticField(Field &f, const clang::VarDecl *var) {
 bool RecordMatchHandler::checkAccessSpecForSignal(clang::AccessSpecDecl *spec) {
 	clang::SourceRange range = spec->getSourceRange();
 	clang::SourceManager &sourceMgr = spec->getASTContext().getSourceManager();
-	std::string snippet = getSourceFromRange(range, sourceMgr);
+	std::string source = getSourceFromRange(range, sourceMgr);
+	llvm::StringRef snippet = llvm::StringRef(source).rtrim(); // `signals :`
 
 	return (snippet == "signals" || snippet == "Q_SIGNALS");
 }
