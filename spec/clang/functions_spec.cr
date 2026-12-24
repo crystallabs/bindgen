@@ -195,4 +195,30 @@ describe "clang tool functions feature" do
       },
     )
   end
+
+  it "exports defaults which are null pointers as true" do
+    clang_tool(
+      <<-CPP,
+        extern int global;
+        void pointers(int *a = nullptr, const char *b = nullptr, const char *c = 0, int *d = &global, const char *e = "x");
+        CPP
+      "-f pointers",
+      functions: [
+        {name: "pointers", arguments: [{value: true}, {value: true}, {value: true}, {hasDefault: true, value: nil}, {value: "x"}]},
+      ],
+    )
+  end
+
+  it "exports no value of a default it can't express" do
+    clang_tool(
+      <<-CPP,
+        extern int global;
+        void odd(unsigned long a = (unsigned long)&global, __int128 b = (__int128)1 << 100, _Complex double c = 1.0, const wchar_t *d = L"abc", int e = 5);
+        CPP
+      "-f odd",
+      functions: [
+        {name: "odd", arguments: [{value: nil}, {value: nil}, {value: nil}, {value: nil}, {value: 5}]},
+      ],
+    )
+  end
 end

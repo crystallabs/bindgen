@@ -61,6 +61,9 @@ module Bindgen
           # for a definition which isn't an expression.
           next unless value_type = forced_type || define.type
           next if (evaluated = define.evaluated).nil?
+          # A null pointer, like `((void *)0)`, is reported as `true`, and has
+          # no literal.
+          next if evaluated == true && define.type.try { |t| t.pointer > 0 }
           value = type.convert(evaluated, value_type)
 
           next if value.nil?

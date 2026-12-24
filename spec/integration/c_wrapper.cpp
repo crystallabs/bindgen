@@ -5,6 +5,8 @@
 #define CONSTANT_ONE 1
 #define CONSTANT_TWO 2
 #define CONSTANT_THREE "Three"
+#define CONSTANT_NULL ((void *)0)
+#define CONSTANT_NULL_TEXT ((const char *)0)
 
 #define VALUE_INT32 1
 #define VALUE_INT64 1LL

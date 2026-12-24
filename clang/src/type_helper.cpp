@@ -459,6 +459,8 @@ static bool stringLiteralFromExpression(LiteralData &literal, const clang::Expr 
 	} else if (const clang::ParenExpr *parenExpr = llvm::dyn_cast<clang::ParenExpr>(expr)) {
 		return stringLiteralFromExpression(literal, parenExpr->getSubExpr());
 	} else if (const clang::StringLiteral *strExpr = llvm::dyn_cast<clang::StringLiteral>(expr)) {
+		if (strExpr->getCharByteWidth() != 1) return false; // `L"..."`
+
 		// We found it!
 		literal = strExpr->getString().str();
 		return true;
@@ -486,17 +488,24 @@ static bool tryReadStringConstructor(LiteralData &literal, const clang::CXXConst
 bool TypeHelper::valueFromApValue(LiteralData &value, const clang::APValue &apValue, const clang::QualType &qt) {
 	if (qt->isPointerType()) {
 		// For a pointer-type, just store if it was `nullptr` (== true).
-		value = apValue.isNullPointer();
+		if (!apValue.isLValue() || !apValue.isNullPointer()) return false;
+		value = true;
 	} else if (qt->isBooleanType()) {
+		if (!apValue.isInt()) return false;
 		value = apValue.getInt().getBoolValue();
 	} else if (qt->isIntegerType()) {
+		// An address cast to an integer is no `Int`, and `__int128` may not fit.
+		if (!apValue.isInt()) return false;
 		const llvm::APSInt &v = apValue.getInt();
-		if (qt->isSignedIntegerType())
-			value = v.getExtValue();
-		else {
-			value = v.getZExtValue();
+		if (qt->isSignedIntegerType()) {
+			if (!v.isSignedIntN(64)) return false;
+			value = static_cast<int64_t>(v.getSExtValue());
+		} else {
+			if (!v.isIntN(64)) return false;
+			value = static_cast<uint64_t>(v.getZExtValue());
 		}
 	} else if (qt->isFloatingType()) {
+		if (!apValue.isFloat()) return false; // `_Complex`
 		const llvm::APFloat &f = apValue.getFloat();
 		if (&f.getSemantics() == &llvm::APFloat::IEEEsingle()) {
 			value = static_cast<double>(f.convertToFloat());
@@ -527,7 +536,8 @@ bool TypeHelper::readValue(LiteralData &literal, const clang::QualType &qt,
 		return false; // Don't accept if there are side-effects or undefined behaviour.
 	}
 
-	if (qt->isPointerType() && qt->getPointeeType()->isCharType()) {
+	if (qt->isPointerType() && qt->getPointeeType()->isCharType() &&
+			!(result.Val.isLValue() && result.Val.isNullPointer())) {
 		return stringLiteralFromExpression(literal, expr);
 	} else {
 		return TypeHelper::valueFromApValue(literal, result.Val, qt);

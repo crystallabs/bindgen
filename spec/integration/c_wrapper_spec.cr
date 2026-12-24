@@ -26,6 +26,11 @@ describe "C-specific functionality" do
           {{ Test::Value.constants.map(&.stringify) }}.includes?("UNEVALUABLE").should be_false
         end
 
+        it "skips null pointers" do
+          {{ Test.has_constant?("NULL") }}.should be_false
+          {{ Test.has_constant?("NULL_TEXT") }}.should be_false
+        end
+
         it "chooses the correct Crystal type" do
           Test::Value::INT32.should be_a(Int32)
           Test::Value::INT32.should eq(1)

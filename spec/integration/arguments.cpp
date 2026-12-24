@@ -40,6 +40,9 @@ public:
   int defaultsBoth(int a = 1, long b = 2) { return a * 10 + static_cast<int>(b); }
 
   int defaultCString(const char *str = "Okay") { return str[0]; }
+  bool defaultNullCString(const char *str = nullptr) { return str == nullptr; }
+  bool defaultPi(double pi = 3.14159265358979) { return pi == 3.14159265358979; }
+  bool defaultInfinity(double x = std::numeric_limits<double>::infinity()) { return x > 1e308; }
 
   Defaults *nilable(Defaults *defaults = nullptr) {
     return defaults;

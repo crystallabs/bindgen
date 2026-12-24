@@ -58,6 +58,17 @@ describe "the argument translation functionality" do
         Test::Defaults.new.default_c_string.should eq('O'.ord)
       end
 
+      it "takes nil for a char pointer defaulting to NULL" do
+        Test::Defaults.new.default_null_c_string.should be_true
+        Test::Defaults.new.default_null_c_string(nil).should be_true
+        Test::Defaults.new.default_null_c_string("a".to_unsafe).should be_false
+      end
+
+      it "copies a floating point default exactly, if Crystal can express it" do
+        Test::Defaults.new.default_pi.should be_true
+        Test::Defaults.new.default_infinity(Float64::INFINITY).should be_true
+      end
+
       it "deduces nilability of pointer type defaulting to NULL" do
         check_default_arg("nilable", Test::Defaults?, nil)
       end
