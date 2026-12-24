@@ -205,6 +205,7 @@ module Bindgen
         @methods.find do |m|
           next if method.arguments.size != m.arguments.size
           next if method.name != m.name # Name check
+          next if method.const? != m.const?
 
           # Check all arguments for type-equality.
           hit_count = 0

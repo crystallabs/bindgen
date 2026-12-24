@@ -9,6 +9,12 @@ describe "a configuration of class hierarchies" do
         end
       end
 
+      class PrivateOverloadOverride < Test::PrivateOverload
+        def value : Int32
+          42
+        end
+      end
+
       class ReaderOverride < Test::PointReader
         def reference(point : Test::CopiedPoint) : Int32
           point.y
@@ -50,6 +56,12 @@ describe "a configuration of class hierarchies" do
 
       it "calls a method inherited twice" do
         Test::DiamondBottom.new.kind.should eq(1)
+      end
+
+      it "overrides a method next to a private const overload" do
+        override = PrivateOverloadOverride.new
+        override.call.should eq(42)
+        override.call_const.should eq(1)
       end
 
       it "passes copied structures by reference to an override" do

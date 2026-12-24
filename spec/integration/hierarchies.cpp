@@ -47,6 +47,16 @@ struct DiamondLeft : DiamondTop { };
 struct DiamondRight : DiamondTop { };
 struct DiamondBottom : DiamondLeft, DiamondRight { };
 
+class PrivateOverload {
+  int value() const { return 1; }
+
+public:
+  virtual ~PrivateOverload() { }
+  virtual int value() { return 2; }
+  int call() { return value(); }
+  int callConst() const { return value(); }
+};
+
 struct CopiedPoint { int x; int y; };
 
 struct PointReader {

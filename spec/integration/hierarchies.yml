@@ -17,6 +17,7 @@ classes:
   DiamondLeft: DiamondLeft
   DiamondRight: DiamondRight
   DiamondBottom: DiamondBottom
+  PrivateOverload: PrivateOverload
   CopiedPoint: CopiedPoint
   PointReader: PointReader
 
