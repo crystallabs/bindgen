@@ -118,35 +118,28 @@ jobs:
       - name: Run specs
         run: crystal spec
 
+  # Skipped if GitHub has no macOS runner, see .github/macos.sh.  Pull requests
+  # from forks aren't allowed to start it.
   macos:
     name: macOS (Homebrew LLVM, ${{ matrix.link }})
-    runs-on: macos-latest
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      actions: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         link: [static, shared]
     env:
-      BINDGEN_DYNAMIC: ${{ matrix.link == 'shared' && '1' || '0' }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v5
 
-      - uses: crystal-lang/install-crystal@v1
-
-      # The runner image's Homebrew index can be stale.  Homebrew's LLVM 23.1.0
-      # static libraries contain bitcode Apple's linker can't link.
-      - name: Install dependencies
-        run: brew update && brew install llvm pcre2 bdw-gc
-
-      - name: Install shards
-        run: shards install
-
-      # Without LLVM_DIR, as tool.sh runs it: Homebrew's LLVM must be found.
-      - name: Build clang tool
-        working-directory: clang
-        run: cmake . && make
-
-      - name: Run specs
-        run: crystal spec
+      - name: Run on macOS
+        run: .github/macos.sh link=${{ matrix.link }}
 
   # Arch ships LLVM and Clang as shared libraries only.
   arch:

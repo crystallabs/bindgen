@@ -1,0 +1,51 @@
+name: macOS
+
+# Started by .github/macos.sh for each CI run, see there.
+run-name: macOS ${{ inputs.id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Names the run
+        default: started by hand
+      sha:
+        description: Commit to test, instead of the branch's newest
+        default: ""
+      link:
+        description: How to link LLVM
+        type: choice
+        options: [static, shared]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS (Homebrew LLVM, ${{ inputs.link }})
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      BINDGEN_DYNAMIC: ${{ inputs.link == 'shared' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+
+      - uses: crystal-lang/install-crystal@v1
+
+      # The runner image's Homebrew index can be stale.  Homebrew's LLVM 23.1.0
+      # static libraries contain bitcode Apple's linker can't link.
+      - name: Install dependencies
+        run: brew update && brew install llvm pcre2 bdw-gc
+
+      - name: Install shards
+        run: shards install
+
+      # Without LLVM_DIR, as tool.sh runs it: Homebrew's LLVM must be found.
+      - name: Build clang tool
+        working-directory: clang
+        run: cmake . && make
+
+      - name: Run specs
+        run: crystal spec
