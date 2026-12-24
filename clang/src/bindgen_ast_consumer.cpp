@@ -287,7 +287,14 @@ static void registerArgumentNames(const clang::CXXRecordDecl *instantiation, con
 		const clang::TemplateArgument &argument = arguments[i];
 		if (argument.getKind() != clang::TemplateArgument::Type || written[i].empty()) continue;
 
+		// Only a specialization has an unwieldy canonical name.  The name counts
+		// for all uses of the type: a plain class would go by the `Alias` or
+		// `const Foo` written here everywhere.
 		clang::QualType type = argument.getAsType();
+		const clang::CXXRecordDecl *record = type->getAsCXXRecordDecl();
+		if (!record || !llvm::isa<clang::ClassTemplateSpecializationDecl>(record)) continue;
+		if (type.hasLocalQualifiers()) continue;
+
 		if (!TypeHelper::registeredTypeName(type)) {
 			TypeHelper::registerTypeName(type, written[i]);
 		}

@@ -370,4 +370,20 @@ describe "clang tool classes feature" do
       classes: {TPoint: {name: "TPoint", fields: [{name: "x"}]}},
     )
   end
+
+  it "keeps the name of a class used as template argument" do
+    clang_tool(
+      <<-CPP,
+        #include "#{PARSER_HELPER}"
+        struct Foo { };
+        typedef Foo Alias;
+        template<typename T> struct Box { T *value; };
+        struct User { void take(Foo f); };
+        template struct BindgenInstantiation<0, Box<const Foo> >;
+        template struct BindgenInstantiation<1, Box<Alias> >;
+        CPP
+      "-c 'Box<const Foo>' -c 'Box<Alias>' -c User",
+      "classes.User.methods.0.arguments": [{baseName: "Foo"}],
+    )
+  end
 end
