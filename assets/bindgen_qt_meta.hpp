@@ -329,6 +329,9 @@ struct BindgenQtMetaObject {
   // class gives its `staticMetaObject`, unless a Crystal superclass's was set
   // by `finish`.
   void setSuperdata(const QMetaObject *superdata) {
+    // The C++ class comes behind the last Crystal superclass, which may never
+    // have been instantiated.
+    if (parent && superdata != &parent->meta) return parent->setSuperdata(superdata);
     if (meta.d.superdata) return;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     meta.d.superdata.direct = superdata;
