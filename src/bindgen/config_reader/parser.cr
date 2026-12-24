@@ -182,7 +182,20 @@ module Bindgen
       # Loads and parses a dependency by *path*.
       protected def load_dependency(path : String) : YAML::Nodes::Node
         parser = open_dependency(path)
-        parser.parse.nodes.first
+
+        begin
+          # A file without content embeds nothing.
+          node = parser.parse.nodes.first?
+          node.nil? || null?(node) ? YAML::Nodes::Mapping.new : node
+        rescue err : Error # Of a file embedded by this one, or a condition
+          ::raise err
+        rescue err : YAML::ParseException
+          ::raise Error.from(err, parser.path)
+        end
+      end
+
+      private def null?(node : YAML::Nodes::Node) : Bool
+        node.is_a?(YAML::Nodes::Scalar) && node.style.plain? && node.value.empty?
       end
 
       # Loads the dependency at *path* using the `#loader`.
@@ -251,7 +264,9 @@ module Bindgen
           if key.is_a?(YAML::Nodes::Scalar) && @evaluator.conditional?(key.value)
             match, state = @evaluator.evaluate(key.value, state)
 
-            if match
+            if match && @pull_parser.kind.scalar? && @pull_parser.value.empty?
+              @pull_parser.skip # Nothing in this branch
+            elsif match
               @pull_parser.read_mapping_start
               parse_mapping_noclose(mapping)
             else

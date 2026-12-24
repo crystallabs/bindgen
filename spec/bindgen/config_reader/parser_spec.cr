@@ -53,6 +53,17 @@ describe Bindgen::ConfigReader::Parser do
   end
 
   describe "conditional feature" do
+    it "accepts a branch without content" do
+      parse(<<-YAML, Hash(String, String)).should eq({"string" => "one", "other" => "two"})
+        string: one
+        if_foo_is_bar:
+          # Nothing yet
+        else:
+          string: WRONG
+        other: two
+        YAML
+    end
+
     context "single if" do
       it "takes the branch" do
         parse(<<-YAML).should eq(YamlThing.new(%w[one two], "three", YamlThing.new(%w[four], "five")))
@@ -370,6 +381,28 @@ describe Bindgen::ConfigReader::Parser do
             <<+: deep-list
             YAML
         end
+      end
+    end
+
+    it "embeds nothing for a file without content" do
+      files["./empty"] = ""
+      files["./comment"] = "# Nothing here\n"
+
+      parse(<<-YAML, Hash(String, String)).should eq({"foo" => "bar"})
+        foo: bar
+        <<: empty
+        <<: comment
+        <<+: empty
+        <<+: comment
+        YAML
+    end
+
+    it "names the file of a syntax error" do
+      files["./broken"] = "foo: [ 1\nbar: }"
+      files["./outer"] = "<<: broken"
+
+      expect_raises(Bindgen::ConfigReader::Parser::Error, /\AIn \.\/broken: [^\n]*\z/) do
+        parse("<<: outer", Hash(String, String))
       end
     end
 
