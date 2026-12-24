@@ -246,14 +246,22 @@ module Bindgen
         return false unless args1.size == args2.size
 
         args1.zip(args2).all? do |arg1, arg2|
-          if arg1.is_a?(Call::Argument) && arg2.is_a?(Call::Argument)
+          block1, block2 = block_argument?(arg1), block_argument?(arg2)
+
+          if block1 || block2
+            block1 && block2 # The type of the block does not create overloads
+          elsif arg1.is_a?(Call::TypeArgument) != arg2.is_a?(Call::TypeArgument)
+            false # `Int32.class` and `Int32`
+          elsif arg1.is_a?(Call::Argument) && arg2.is_a?(Call::Argument)
             arg1.type.equals_except_nil?(arg2.type)
-          elsif arg1.is_a?(Call::ProcArgument) && arg2.is_a?(Call::ProcArgument)
-            true # block arguments do not create overloads
           else
             false
           end
         end
+      end
+
+      private def block_argument?(argument) : Bool
+        argument.is_a?(Call::ProcArgument) && argument.block?
       end
 
       # Checks if the *expr* type can be reached from *base*.
