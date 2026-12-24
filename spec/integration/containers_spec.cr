@@ -252,6 +252,11 @@ describe "container instantiation feature" do
           Test::Containers.new.sum_all({5 => [5], 6 => [6, 6]}).should eq(17)
         end
 
+        it "works inside of containers of another kind" do
+          Test::Containers.new.tables.map(&.to_h).should eq([{1 => 2}, {3 => 4, 5 => 6}])
+          Test::Containers.new.groups.map { |k, v| {k, v.to_a} }.should eq([{1, [2, 3]}, {4, [] of Int32}])
+        end
+
         it "works with wrapped classes" do
           points = Test::Points.new.named
           points["unit"].y.should eq(1)

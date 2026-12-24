@@ -42,6 +42,15 @@ public:
     return { { 0.5, 1 }, { 1.5, 2 } };
   }
 
+  // Containers of another kind inside of each other.
+  std::vector<std::map<int, int>> tables() {
+    return { { { 1, 2 } }, { { 3, 4 }, { 5, 6 } } };
+  }
+
+  std::vector<std::pair<int, std::vector<int>>> groups() {
+    return { { 1, { 2, 3 } }, { 4, { } } };
+  }
+
   // Pairs spelled by the alias template, on their own and inside a list.
   couple<std::string, int> aliased_entry() {
     return { "two", 2 };

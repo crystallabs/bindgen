@@ -41,7 +41,7 @@ module Bindgen
       # tuples: `Enumerable({K, V})`
       # TODO: support other Crystal stdlib types (which might not correspond to
       # any C++ type at all)
-      ENUMERABLE_RX = /^(?:Enumerable|Tuple)(?:\([A-Za-z0-9_():*{}, ]*\))?$/
+      ENUMERABLE_RX = /^(?:Enumerable|Tuple)(?:\([A-Za-z0-9_():*{}, ?]*\))?$/
 
       # Regular expression for the Crystal type of a C array of other than
       # built-in types, capturing the element type: `Slice(Color)`
