@@ -358,4 +358,16 @@ describe "clang tool classes feature" do
       enums: {Color: {values: {Red: 0}}},
     )
   end
+
+  it "exports an unnamed structure known by a typedef" do
+    clang_tool(
+      <<-CPP,
+        #include "#{PARSER_HELPER}"
+        typedef struct { int x; } TPoint;
+        template struct BindgenInstantiation<0, TPoint>;
+        CPP
+      "-c TPoint",
+      classes: {TPoint: {name: "TPoint", fields: [{name: "x"}]}},
+    )
+  end
 end
