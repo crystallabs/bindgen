@@ -27,6 +27,12 @@ AST_MATCHER_P(clang::QualType, isRegisteredAs, std::string, name) {
 	return registered && *registered == name;
 }
 
+// Anchors the configured *name* in the global scope, as `hasName("Node")`
+// matches `List::Node` too.
+static std::string anchored(const std::string &name) {
+	return name.compare(0, 2, "::") == 0 ? name : "::" + name;
+}
+
 BindgenASTConsumer::BindgenASTConsumer(Document &doc)
 	: m_functionHandler(nullptr), m_document(doc)
 {
@@ -51,7 +57,7 @@ clang::ast_matchers::MatchFinder BindgenASTConsumer::makeBasicMatchFinder() {
 		// Instantiations can't be matched by name, see `gatherInstantiations`.
 		// A typedef of one is matched by nothing, and is found there too.
 		if (!RecordMatchHandler::isInstantiation(className)) {
-			DeclarationMatcher classMatcher = cxxRecordDecl(isDefinition(), hasName(className)).bind("recordDecl");
+			DeclarationMatcher classMatcher = cxxRecordDecl(isDefinition(), hasName(anchored(className))).bind("recordDecl");
 			finder.addMatcher(classMatcher, handler.get());
 		}
 
@@ -68,8 +74,8 @@ clang::ast_matchers::MatchFinder BindgenASTConsumer::makeBasicMatchFinder() {
 	}
 
 	for (const std::string &enumName : EnumList) {
-		DeclarationMatcher enumMatcher = enumDecl(hasName(enumName)).bind("enumDecl");
-		DeclarationMatcher typedefMatcher = typedefNameDecl(hasName(enumName)).bind("typedefNameDecl");
+		DeclarationMatcher enumMatcher = enumDecl(hasName(anchored(enumName))).bind("enumDecl");
+		DeclarationMatcher typedefMatcher = typedefNameDecl(hasName(anchored(enumName))).bind("typedefNameDecl");
 
 		auto handler = std::make_unique<EnumMatchHandler>(m_document, enumName);
 
@@ -98,8 +104,8 @@ clang::ast_matchers::MatchFinder BindgenASTConsumer::makeDependentMatchFinder() 
 			: clang::ast_matchers::internal::Matcher<clang::QualType>(qualType(anyOf(
 				references(qualType(isRegisteredAs(className))),
 				isRegisteredAs(className),
-				references(cxxRecordDecl(hasName(className))),
-				hasUnqualifiedDesugaredType(recordType(hasDeclaration(cxxRecordDecl(hasName(className))))))));
+				references(cxxRecordDecl(hasName(anchored(className)))),
+				hasUnqualifiedDesugaredType(recordType(hasDeclaration(cxxRecordDecl(hasName(anchored(className)))))))));
 		auto self = hasType(selfType);
 
 		auto handler = std::make_unique<OperatorMatchHandler>(m_document, className);

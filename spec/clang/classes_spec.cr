@@ -339,4 +339,23 @@ describe "clang tool classes feature" do
       classes: {Sender: {methods: [{name: "changed", type: "Signal"}, {name: "method", type: "MemberMethod"}]}},
     )
   end
+
+  it "matches configured names from the global scope" do
+    clang_tool(
+      <<-CPP,
+        struct Node { int global; };
+        namespace A { struct Node { int nested; }; bool operator==(const Node &, const Node &); }
+        struct Outer { struct Node { int inner; }; enum Color { Blue = 7 }; };
+        enum Color { Red };
+        inline namespace v1 { struct Inline { int x; }; }
+        CPP
+      "-c Node -c Inline -c Outer::Node -e Color",
+      classes: {
+        Node:          {fields: [{name: "global"}], methods: [] of String},
+        Inline:        {fields: [{name: "x"}]},
+        "Outer::Node": {fields: [{name: "inner"}]},
+      },
+      enums: {Color: {values: {Red: 0}}},
+    )
+  end
 end
