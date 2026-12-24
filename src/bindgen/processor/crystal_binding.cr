@@ -22,11 +22,15 @@ module Bindgen
 
         @builder = CallBuilder::CrystalBinding.new(db)
         @aliases = {} of String => Graph::Node
+
+        # Aliases of earlier processors, see `#collect_aliases`
+        @existing_aliases = {} of String => Graph::Alias
       end
 
       def process(graph : Graph::Container, _doc : Parser::Document)
         binding = graph.by_name(Graph::LIB_BINDING).as(Graph::Library)
         @binding = binding
+        collect_aliases(binding.parent || raise "BUG: lib Binding has no parent")
 
         super
 
@@ -133,8 +137,7 @@ module Bindgen
           return if rules.graph_node.is_a?(Graph::Enum)
         end
 
-        alias_node = check_sub_nodes(expr.type_name, binding_parent)
-        if alias_node
+        if alias_node = @existing_aliases[expr.type_name]?
           @aliases[expr.type_name] = alias_node
           return
         end
@@ -147,29 +150,15 @@ module Bindgen
         )
       end
 
-      # Returns the parent of `lib Binding`, in which aliases are searched.
-      private def binding_parent : Graph::Container
-        binding = @binding || raise "BUG: #binding_parent called before #process"
-        binding.parent || raise "BUG: lib Binding has no parent"
-      end
-
-      # Method to recursivly search for existing aliases
-      private def check_sub_nodes(type_name : String, node : Bindgen::Graph::Container)
-        Log.trace &.emit "check subnodes", type_name: type_name, node: node.diagnostics_path
-
-        node.nodes.each do |sub_node|
-          if sub_node.is_a?(Bindgen::Graph::Alias)
-            if type_name == sub_node.origin.type_name
-              # puts "found existing alias for #{type_name} in #{sub_node}"
-              return sub_node
-            end
-          elsif sub_node.is_a?(Bindgen::Graph::Container)
-            subn = check_sub_nodes(type_name, sub_node)
-            return subn unless subn.nil?
+      # Collects the aliases in *container* and below it by the name of the type
+      # they stand for.  The first one of a type wins.
+      private def collect_aliases(container : Graph::Container)
+        container.nodes.each do |node|
+          case node
+          when Graph::Alias     then @existing_aliases[node.origin.type_name] ||= node
+          when Graph::Container then collect_aliases(node)
           end
         end
-
-        nil
       end
     end
   end
