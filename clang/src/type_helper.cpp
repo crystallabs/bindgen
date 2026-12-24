@@ -80,11 +80,109 @@ static void removeTagKeywords(std::string &name) {
 	}
 }
 
+// Rebuilds *qt*, if it's a pointer or reference, with what it points to replaced
+// by the result of *map*.
+template <typename F>
+static clang::QualType mapPointee(clang::QualType qt, const clang::ASTContext &ctx, F map) {
+	const clang::Type *ptr = qt.getTypePtr();
+
+	if (const auto *pointer = llvm::dyn_cast<clang::PointerType>(ptr))
+		return ctx.getQualifiedType(ctx.getPointerType(map(pointer->getPointeeType())), qt.getLocalQualifiers());
+	if (const auto *ref = llvm::dyn_cast<clang::LValueReferenceType>(ptr))
+		return ctx.getLValueReferenceType(map(ref->getPointeeTypeAsWritten()), ref->isSpelledAsLValue());
+
+	return qt;
+}
+
+// Rebuilds *qt*, the template specialization *tmpl*, with its type arguments
+// replaced by the results of *map*, and the others by their values, `1000` for
+// `1000LL`, if *evaluate* is set.
+template <typename F>
+static clang::QualType mapTemplateArguments(clang::QualType qt, const clang::TemplateSpecializationType *tmpl, const clang::ASTContext &ctx, F map, bool evaluate = false) {
+	bool changed = false;
+	llvm::SmallVector<clang::TemplateArgument, 4> arguments;
+	for (const clang::TemplateArgument &argument : tmpl->template_arguments()) {
+		if (argument.getKind() == clang::TemplateArgument::Type) {
+			clang::QualType type = map(argument.getAsType());
+			changed = changed || type != argument.getAsType();
+			arguments.push_back(clang::TemplateArgument(type));
+		} else if (evaluate && argument.getKind() == clang::TemplateArgument::Expression &&
+		           argument.getAsExpr()->isIntegerConstantExpr(ctx)) {
+			const clang::Expr *expr = argument.getAsExpr();
+			arguments.push_back(clang::TemplateArgument(ctx, expr->EvaluateKnownConstInt(ctx), expr->getType()));
+			changed = true;
+		} else {
+			arguments.push_back(argument);
+		}
+	}
+	if (!changed) return qt;
+
+#if CLANG_VERSION_MAJOR >= 22
+	clang::QualType rebuilt = ctx.getTemplateSpecializationType(tmpl->getKeyword(), tmpl->getTemplateName(), arguments, {});
+#else
+	clang::QualType rebuilt = ctx.getTemplateSpecializationType(tmpl->getTemplateName(), arguments, {});
+#endif
+	return ctx.getQualifiedType(rebuilt, qt.getLocalQualifiers());
+}
+
+// Qualifies the types in the function types *qt* contains, like `Item` in
+// `std::function<void (Item *)>`: `clang::TypeName` leaves those as written.
+static clang::QualType qualifyFunctions(clang::QualType qt, const clang::ASTContext &ctx) {
+	auto recurse = [&](clang::QualType type) { return qualifyFunctions(type, ctx); };
+	const clang::Type *ptr = qt.getTypePtr();
+
+	if (const auto *function = llvm::dyn_cast<clang::FunctionProtoType>(ptr)) {
+		auto qualify = [&](clang::QualType type) { return clang::TypeName::getFullyQualifiedType(recurse(type), ctx); };
+		llvm::SmallVector<clang::QualType, 4> params;
+		for (clang::QualType param : function->param_types()) params.push_back(qualify(param));
+		return ctx.getFunctionType(qualify(function->getReturnType()), params, function->getExtProtoInfo());
+	}
+
+	if (const auto *paren = llvm::dyn_cast<clang::ParenType>(ptr))
+		return ctx.getQualifiedType(ctx.getParenType(recurse(paren->getInnerType())), qt.getLocalQualifiers());
+
+#if CLANG_VERSION_MAJOR < 22
+	if (const auto *elab = llvm::dyn_cast<clang::ElaboratedType>(ptr)) {
+		clang::QualType named = recurse(elab->getNamedType());
+		return named == elab->getNamedType() ? qt : ctx.getQualifiedType(named, qt.getLocalQualifiers());
+	}
+#endif
+
+	const auto *tmpl = llvm::dyn_cast<clang::TemplateSpecializationType>(ptr);
+	if (!tmpl || tmpl->isTypeAlias()) return mapPointee(qt, ctx, recurse);
+
+	return mapTemplateArguments(qt, tmpl, ctx, recurse);
+}
+
+// Spells out the typedefs of pointers which are `const` in *qt*: `const HandleP`
+// is a `Handle *const`, which bindgen tells from a `const Handle *` by name.
+static clang::QualType spellConstPointers(clang::QualType qt, const clang::ASTContext &ctx) {
+	if (qt.isLocalConstQualified() && qt->isTypedefNameType() && qt->isPointerType()) {
+		clang::QualType pointer = qt;
+		while (pointer->isTypedefNameType()) pointer = pointer.getSingleStepDesugaredType(ctx);
+		return ctx.getQualifiedType(spellConstPointers(pointer.getUnqualifiedType(), ctx), qt.getQualifiers());
+	}
+
+	return mapPointee(qt, ctx, [&](clang::QualType type) { return spellConstPointers(type, ctx); });
+}
+
+clang::QualType TypeHelper::accessibleType(clang::QualType qt, const clang::ASTContext &ctx) {
+	if (const auto *typedefType = qt->getAs<clang::TypedefType>()) {
+		clang::AccessSpecifier access = typedefType->getDecl()->getAccess();
+		if (access != clang::AS_private && access != clang::AS_protected) return qt;
+
+		return accessibleType(ctx.getQualifiedType(typedefType->desugar(), qt.getQualifiers()), ctx);
+	}
+
+	return mapPointee(qt, ctx, [&](clang::QualType type) { return accessibleType(type, ctx); });
+}
+
 std::string TypeHelper::fullyQualifiedName(const clang::QualType &qt, const clang::ASTContext &ctx) {
 	clang::PrintingPolicy policy(ctx.getPrintingPolicy());
 	policy.SuppressTagKeyword = true; // No `struct`, `class`, ... prefix.
 
-	std::string name = clang::TypeName::getFullyQualifiedName(qt, ctx, policy);
+	clang::QualType spelled = qualifyFunctions(spellConstPointers(qt, ctx), ctx);
+	std::string name = clang::TypeName::getFullyQualifiedName(spelled, ctx, policy);
 	removeTagKeywords(name);
 	return name;
 }
@@ -172,25 +270,7 @@ static clang::QualType resugarAliasArguments(clang::QualType qt, const clang::Te
 	const auto *tmpl = llvm::dyn_cast<clang::TemplateSpecializationType>(ptr);
 	if (!tmpl || tmpl->isTypeAlias()) return qt;
 
-	bool changed = false;
-	llvm::SmallVector<clang::TemplateArgument, 4> arguments;
-	for (const clang::TemplateArgument &argument : tmpl->template_arguments()) {
-		if (argument.getKind() == clang::TemplateArgument::Type) {
-			clang::QualType type = resugarAliasArguments(argument.getAsType(), alias, ctx);
-			changed = changed || type != argument.getAsType();
-			arguments.push_back(clang::TemplateArgument(type));
-		} else {
-			arguments.push_back(argument);
-		}
-	}
-	if (!changed) return qt;
-
-#if CLANG_VERSION_MAJOR >= 22
-	clang::QualType rebuilt = ctx.getTemplateSpecializationType(tmpl->getKeyword(), tmpl->getTemplateName(), arguments, {});
-#else
-	clang::QualType rebuilt = ctx.getTemplateSpecializationType(tmpl->getTemplateName(), arguments, {});
-#endif
-	return ctx.getQualifiedType(rebuilt, quals);
+	return mapTemplateArguments(qt, tmpl, ctx, [&](clang::QualType type) { return resugarAliasArguments(type, alias, ctx); });
 }
 
 // Looks through alias template specializations, like Qt's `QPair<T1, T2>`
@@ -423,7 +503,11 @@ Argument TypeHelper::processFunctionParameter(const clang::ParmVarDecl *decl) {
 	clang::ASTContext &ctx = decl->getASTContext();
 	Argument arg;
 
-	clang::QualType qt = decl->getType();
+	// The arguments of a private method aren't named by the binding.
+	const auto *method = llvm::dyn_cast<clang::CXXMethodDecl>(decl->getDeclContext());
+	bool isPrivate = method && method->getAccess() == clang::AS_private;
+
+	clang::QualType qt = isPrivate ? decl->getType() : accessibleType(decl->getType(), ctx);
 	qualTypeToType(arg, qt, ctx);
 	arg.name = decl->getQualifiedNameAsString();
 	arg.isVariadic = false;

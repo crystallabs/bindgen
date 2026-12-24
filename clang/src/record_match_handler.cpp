@@ -168,7 +168,7 @@ bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMe
 	} else { // Normal method
 		m.type = method->isStatic() ? Method::StaticMethod : Method::MemberMethod;
 		m.name = method->getNameAsString();
-		m.returnType = TypeHelper::qualTypeToType(method->getReturnType(), ctx);
+		m.returnType = TypeHelper::qualTypeToType(TypeHelper::accessibleType(method->getReturnType(), ctx), ctx);
 
 		if (method->getOverloadedOperator() != clang::OO_None) {
 			m.type = Method::Operator;
@@ -574,8 +574,9 @@ bool RecordMatchHandler::runOnField(Field &f, const clang::FieldDecl *field) {
 		f.bitField = field->getBitWidth()->EvaluateKnownConstInt(field->getASTContext()).getZExtValue();
 	}
 
-	clang::QualType qt = field->getType();
 	clang::ASTContext &ctx = field->getASTContext();
+	clang::QualType qt = field->getType();
+	if (field->getAccess() != clang::AS_private) qt = TypeHelper::accessibleType(qt, ctx);
 	TypeHelper::qualTypeToType(f, qt, ctx);
 	readDefaultValue(f, field, field->getInClassInitializer());
 
@@ -597,8 +598,9 @@ bool RecordMatchHandler::runOnStaticField(Field &f, const clang::VarDecl *var) {
 		f.isStatic = true;
 		f.doc = TypeHelper::docComment(var);
 
-		clang::QualType qt = var->getType();
 		clang::ASTContext &ctx = var->getASTContext();
+		clang::QualType qt = var->getType();
+		if (var->getAccess() != clang::AS_private) qt = TypeHelper::accessibleType(qt, ctx);
 		TypeHelper::qualTypeToType(f, qt, ctx);
 		readDefaultValue(f, var, var->getAnyInitializer());
 
