@@ -67,7 +67,7 @@ log_level = if opts.trace
             elsif opts.debug
               Log::Severity::Debug
             else
-              Log::Severity::Error
+              Log::Severity::Warn
             end
 
 log_formatter = Log::Formatter.new do |entry, io|

@@ -18,7 +18,7 @@ module Bindgen
             parent: method.parent,
           )
 
-          Log.warn { "replacing method #{method.diagnostics_path} origin with #{fixed.binding_method_name}" }
+          Log.debug { "replacing method #{method.diagnostics_path} origin with #{fixed.binding_method_name}" }
 
           replace_node(method, with: new_node)
         end
