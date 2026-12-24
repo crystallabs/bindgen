@@ -274,7 +274,7 @@ struct BindgenQtMetaObject {
       data.push_back(typeData(p.type.c_str()));
       data.push_back(flags);
       if (Revision >= 9) {
-        data.push_back(p.notify >= 0 ? static_cast<unsigned>(p.notify) : 0);
+        data.push_back(static_cast<unsigned>(p.notify)); // All ones for none, like moc
         data.push_back(0); // Revision
       }
     }
