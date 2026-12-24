@@ -360,6 +360,8 @@ describe "container instantiation feature" do
         subject.sum([4i16, 5i16]).should eq(9)
         subject.nested.to_a.map(&.to_a).should eq([[2, 3], [4]])
         subject.table.to_a.map { |key, list| {key, list.to_a} }.should eq([{"a", [1]}])
+        subject.table.to_h["a"].to_a.should eq([1])
+        subject.table.inspect.should eq(%(<Wrapped {"a" => <Wrapped [1]>}>))
       end
 
       it "supports strings in a class template" do

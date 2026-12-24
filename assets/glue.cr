@@ -958,6 +958,13 @@ module BindgenHelper
       map { |_, value| value }
     end
 
+    # Returns a copy as `Hash`.
+    def to_h : Hash(K, V)
+      hash = Hash(K, V).new
+      each { |key, value| hash[key] = value }
+      hash
+    end
+
     # Sets the values of all *pairs*, which may be a `Hash`.
     def concat(pairs : Enumerable({K, V})) : self
       pairs.each { |key, value| self[key] = value }
