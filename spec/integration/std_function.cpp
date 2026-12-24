@@ -39,6 +39,10 @@ struct Button {
   void setHandler(const Handler &h) { handler = h; }
   int handle(int value) { return handler ? handler(value) : -1; }
 
+  // Not supported: these don't take a temporary.
+  void modify(std::function<int(int)> &f) { f = nullptr; }
+  void inspect(std::function<int(int)> *f) { f = nullptr; }
+
   // Not supported: a `std::function` result, and a bare function pointer.
   std::function<void()> clickHandler() const { return clicked; }
   Handler currentHandler() const { return handler; }

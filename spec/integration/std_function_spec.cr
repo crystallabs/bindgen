@@ -90,6 +90,8 @@ describe "std::function arguments" do
           {{ Test::Button.methods.map(&.name.stringify) }}.should_not contain("click_handler")
           {{ Test::Button.methods.map(&.name.stringify) }}.should_not contain("current_handler")
           {{ Test::Button.methods.map(&.name.stringify) }}.should_not contain("raw")
+          {{ Test::Button.methods.map(&.name.stringify) }}.should_not contain("modify")
+          {{ Test::Button.methods.map(&.name.stringify) }}.should_not contain("inspect")
         end
 
         it "stay alive while C++ keeps the function" do

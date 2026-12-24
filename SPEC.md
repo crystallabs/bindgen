@@ -312,15 +312,15 @@ further arguments have exposed defaults replaces a shorter one.
 
 #### §2.2.6 `std::function` arguments
 
-An argument of type `std::function<R (Args...)>`, by value or by reference,
+An argument of type `std::function<R (Args...)>`, by value or `const` reference,
 written out or through a typedef like `QTextDocument::ResourceProvider`, is
 taken as a `Proc(Args..., R)`: as a block if it is the last argument, as a
 `Proc` argument otherwise, and in a setter (`setHandler(f)` is `#handler=`),
 which can't take a block.  The arguments and the result are converted like
 those of a Qt signal or a Crystal override: a `const std::string &` arrives
 as a `String`, a `std::string` result is copied back.  A method returning a
-`std::function`, or taking a bare function pointer, which can't carry a
-closure, is skipped.  A virtual method taking a `std::function` is called
+`std::function`, taking a non-const reference or a pointer to one, or taking a
+bare function pointer, which can't carry a closure, is skipped.  A virtual method taking a `std::function` is called
 through the wrapper, but can't be overridden from Crystal; a pure one is
 skipped.
 

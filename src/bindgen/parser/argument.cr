@@ -42,6 +42,10 @@ module Bindgen
         return unless (templ = @template) && templ.base_name == STD_FUNCTION
         return unless (inner = templ.arguments.first?) && inner.function? && (signature = inner.template)
 
+        # The C++ glue passes a temporary, so these are as unsupported as any
+        # other unknown type.
+        return if @pointer > (@reference ? 1 : 0) || (@reference && !@const)
+
         @kind = Kind::Function
         @builtin = true # Like `Type.proc`: No type rules are needed.
         @template = Template.new(
