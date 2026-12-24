@@ -565,6 +565,19 @@ static void bindgen_leave_to_gc(void *base, void *object) noexcept {
   bindgen_notify_destroyed(object);
 }
 
+/* The Crystal object of *gc_object*, or null.  The GC clears the hidden pointer
+ * once it found the Crystal object unreachable, maybe in another thread just
+ * now, so it's read holding the GC's lock, as gc.h demands.
+ */
+static void *bindgen_reveal_crystal(BindgenGCObject *gc_object) {
+  auto reveal = [](void *object) -> void * {
+    void *hidden = static_cast<BindgenGCObject *>(object)->bindgen_crystal;
+    return hidden ? GC_REVEAL_POINTER(reinterpret_cast<GC_hidden_pointer>(hidden)) : nullptr;
+  };
+
+  return GC_call_with_alloc_lock(reveal, gc_object);
+}
+
 extern "C" __attribute__((weak)) void bindgen_set_crystal_object(void *object, void *crystal) {
   BindgenGCObject *gc_object = bindgen_gc_object(object);
   if (gc_object == nullptr) return;
@@ -576,10 +589,9 @@ extern "C" __attribute__((weak)) void bindgen_set_crystal_object(void *object, v
 
 extern "C" __attribute__((weak)) void *bindgen_crystal_object(void *object) {
   BindgenGCObject *gc_object = bindgen_gc_object(object);
-  if (gc_object == nullptr || gc_object->bindgen_crystal == nullptr) return nullptr;
-  if (gc_object->bindgen_crystal_wrapped != object) return nullptr;
+  if (gc_object == nullptr || gc_object->bindgen_crystal_wrapped != object) return nullptr;
 
-  return GC_REVEAL_POINTER(reinterpret_cast<GC_hidden_pointer>(gc_object->bindgen_crystal));
+  return bindgen_reveal_crystal(gc_object);
 }
 
 /* The thread which destroys the objects the GC finalizes: the main thread,
@@ -731,8 +743,7 @@ private:
  */
 static void *bindgen_crystal_object_of(const void *object) {
   BindgenGCObject *gc_object = bindgen_gc_object(object);
-  if (gc_object == nullptr || gc_object->bindgen_crystal == nullptr) return nullptr;
-  return GC_REVEAL_POINTER(reinterpret_cast<GC_hidden_pointer>(gc_object->bindgen_crystal));
+  return gc_object ? bindgen_reveal_crystal(gc_object) : nullptr;
 }
 
 /* What *object* stores to depend on *dependency*: its Crystal object if it has
