@@ -163,18 +163,18 @@ JsonStream &operator<<(JsonStream &s, clang::TagTypeKind value);
 
 struct Class {
 	clang::TagTypeKind typeKind; // Class, struct, or union?
-	bool hasDefaultConstructor;
-	bool hasCopyConstructor;
-	bool isCopyAssignable; // Can an instance be assigned to another one?
-	bool hasUserDeclaredConstructor; // Any constructor written in the class, even if defaulted or deleted?
+	bool hasDefaultConstructor = false;
+	bool hasCopyConstructor = false;
+	bool isCopyAssignable = false; // Can an instance be assigned to another one?
+	bool hasUserDeclaredConstructor = false; // Any constructor written in the class, even if defaulted or deleted?
 	bool isDestructible = true; // Does this class have a public or protected destructor?
-	bool isAbstract; // Does the class have pure virtual methods?
-	bool isFinal; // Is this class final, so it can't be derived from?
-	bool isPolymorphic; // Does the class declare or inherit a virtual method?
-	bool isTriviallyCopyable; // Can an instance be copied like a C structure?
-	bool isStandardLayout; // Is the class laid out like a C structure?
-	bool isAnonymous; // Is this class anonymous?
-	int byteSize; // Size of an instance in memory.
+	bool isAbstract = false; // Does the class have pure virtual methods?
+	bool isFinal = false; // Is this class final, so it can't be derived from?
+	bool isPolymorphic = false; // Does the class declare or inherit a virtual method?
+	bool isTriviallyCopyable = false; // Can an instance be copied like a C structure?
+	bool isStandardLayout = false; // Is the class laid out like a C structure?
+	bool isAnonymous = false; // Is this class anonymous?
+	int byteSize = 0; // Size of an instance in memory.
 	int packAlignment = 0; // Alignment limit by packing which moves a member, in bytes, or 0
 	std::string name; // Fully::qualified::class::name (anonymous classes also receive one for identification)
 	std::vector<BaseClass> bases; // Names of base classes

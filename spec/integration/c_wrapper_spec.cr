@@ -298,6 +298,15 @@ describe "C-specific functionality" do
           int.get_value.should eq(4)
         end
       end
+
+      context "class which is declared only" do
+        it "wraps the pointers to it" do
+          handle = Test::Handles.open
+          handle.should be_a(Test::Handle)
+          Test::Handles.is_open(handle).should be_true
+          Test::Handles.is_open(Test::Handle.new(unwrap: Pointer(Void).null)).should be_false
+        end
+      end
     end
   end
 end

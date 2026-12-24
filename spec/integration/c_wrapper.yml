@@ -13,6 +13,9 @@ processors:
   - crystal_wrapper
   - sanity_check
 
+classes:
+  opaque_handle: Handle # Declared only
+
 macros:
   "CONSTANT_(.*)":
     map_as: Constant
@@ -73,6 +76,7 @@ functions:
     crystalize_names: true
 
   "inline_(.*)": Inline
+  "handle_(.*)": Handles
 
   # For `Processor::FunctionClass`
   "^stack_(.*)": # Class called like its structure

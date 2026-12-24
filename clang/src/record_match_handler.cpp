@@ -51,6 +51,17 @@ void RecordMatchHandler::runOnInstantiation(const clang::CXXRecordDecl *definiti
 	runOnDefinition(definition);
 }
 
+void RecordMatchHandler::runOnDeclaration(const clang::CXXRecordDecl *record) {
+	if (this->m_found) return;
+	this->m_found = true;
+
+	Class &klass = this->m_document.classes[this->m_className];
+	klass.name = this->m_className;
+	klass.typeKind = record->getTagKind();
+	klass.isDestructible = false;
+	klass.doc = TypeHelper::docComment(record);
+}
+
 bool RecordMatchHandler::isInstantiation(const std::string &className) {
 	return className.find('<') != std::string::npos;
 }

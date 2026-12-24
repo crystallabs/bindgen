@@ -15,6 +15,10 @@ public:
 	// class, is ignored then.
 	void runOnInstantiation(const clang::CXXRecordDecl *definition);
 
+	// Exports the class *record*, which is declared only, like the handle of a C
+	// library: there's nothing but its name.
+	void runOnDeclaration(const clang::CXXRecordDecl *record);
+
 	// To be called once all matches were handled.  Reports an error if the
 	// class turned out to be a class template only, or if the instantiation
 	// couldn't be found.

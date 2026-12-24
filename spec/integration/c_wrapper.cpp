@@ -152,6 +152,11 @@ struct string_buffer {
 };
 
 extern "C" {
+// A handle the library doesn't define in its header.
+typedef struct opaque_handle opaque_handle;
+opaque_handle *handle_open() { return reinterpret_cast<opaque_handle *>(0x1234); }
+bool handle_is_open(opaque_handle *handle) { return handle == handle_open(); }
+
 string_buffer *buffer_new() { // Constructor
   string_buffer *buf = static_cast<string_buffer *>(malloc(sizeof(string_buffer)));
   buf->ptr = nullptr;

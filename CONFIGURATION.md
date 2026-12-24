@@ -378,6 +378,10 @@ classes:
   "QCborStreamReader::StringResult<QString>": CborStringResult
 ```
 
+A class which is declared, but not defined, like the handle types of many C
+libraries (`typedef struct sqlite3 sqlite3;`), gets a wrapper without methods,
+holding the pointer.
+
 A typedef naming an instantiation is configured by the typedef's name, which
 the wrapped methods then show.  An instantiation of a member class template
 is configured by its qualified name.

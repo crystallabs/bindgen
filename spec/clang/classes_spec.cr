@@ -164,6 +164,41 @@ describe "clang tool classes feature" do
     )
   end
 
+  it "exports a class which is declared only" do
+    clang_tool(
+      <<-CPP,
+        // A handle.
+        typedef struct Handle Handle;
+        struct Tagged;
+        typedef struct Tagged tagged_t;
+        namespace ns { class Inner; }
+        struct Plain { Handle *handle; };
+
+        // From `parser_helper.hpp` and `Parser::Runner`
+        template <int I, typename T> struct BindgenInstantiation { };
+        template struct BindgenInstantiation<0, Handle>;
+        template struct BindgenInstantiation<1, tagged_t>;
+        template struct BindgenInstantiation<2, ns::Inner>;
+        template struct BindgenInstantiation<3, Plain>;
+        CPP
+      "-c Handle -c tagged_t -c ns::Inner -c Plain",
+      classes: {
+        Handle: {
+          typeKind:              "Struct",
+          hasDefaultConstructor: false,
+          hasCopyConstructor:    false,
+          isDestructible:        false,
+          byteSize:              0,
+          methods:               [] of String,
+          fields:                [] of String,
+        },
+        "ns::Inner": {typeKind: "Class", isDestructible: false},
+        Plain:       {hasDefaultConstructor: true, fields: [{name: "handle"}]},
+        tagged_t:    nil,
+      },
+    )
+  end
+
   it "exports the offsets of base classes" do
     clang_tool(
       <<-CPP,

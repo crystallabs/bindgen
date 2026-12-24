@@ -319,6 +319,13 @@ std::vector<std::pair<size_t, const clang::CXXRecordDecl *>> BindgenASTConsumer:
 		// nested in a specialization, like `List<int>::Node`.
 		const clang::CXXRecordDecl *record = args[1].getAsType()->getAsCXXRecordDecl();
 		if (!record) continue;
+
+		if (!record->getDefinition() && !llvm::isa<clang::ClassTemplateSpecializationDecl>(record)) {
+			if (anchored(record->getQualifiedNameAsString()) == anchored(ClassList[index]))
+				this->m_classHandlers[index]->runOnDeclaration(record);
+			continue;
+		}
+
 		// And so is an unnamed structure known by a typedef, like
 		// `typedef struct { } Point`.
 		bool unnamed = !record->getIdentifier() && record->getTypedefNameForAnonDecl();
