@@ -56,6 +56,7 @@ describe "a basic C++ wrapper" do
 
         it "renames a parameter named like a keyword" do
           Test::Params.keep(2, 3).should eq(5)
+          Test::Params.more(1, 2, 3).should eq(6)
         end
 
         it "wraps a friend operator taking the class by value" do

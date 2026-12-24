@@ -316,6 +316,7 @@ struct Arrow {
 // A parameter named like a Crystal keyword is renamed.
 struct Params {
   static int keep(int self, int nil) { return self + nil; }
+  static int more(int with, int annotation, int select) { return with + annotation + select; }
 };
 
 // A friend operator taking the class by value, like Qt's
