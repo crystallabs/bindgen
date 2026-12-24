@@ -22,7 +22,8 @@ void EnumMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResult &
 
 bool EnumMatchHandler::runOnEnum(Enum &e, const clang::EnumDecl *enumeration) {
 	e.name = this->m_enumName;
-	e.type = enumeration->getIntegerType().getUnqualifiedType().getAsString();
+	// Canonical, as nothing tells bindgen what a typedef like `byte_t` names.
+	e.type = enumeration->getIntegerType().getCanonicalType().getUnqualifiedType().getAsString();
 	e.doc = TypeHelper::docComment(enumeration);
 
 	for (const clang::EnumConstantDecl *field : enumeration->enumerators()) {
