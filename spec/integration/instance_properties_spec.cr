@@ -161,6 +161,8 @@ describe "C++ instance properties" do
           Test::Props::C_B.should be_true
           Test::Props::C_B.should be_a(Bool)
           Test::Props::C_FALSE.should be_false
+          Test::Props::C_SIZE.should eq(8)
+          Test::Props::C_SIZE.should be_a(LibC::SizeT)
         end
       end
 

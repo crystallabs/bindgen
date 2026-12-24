@@ -69,6 +69,13 @@ describe "C-specific functionality" do
         end
       end
 
+      context "constants of any type" do
+        it "leaves out those of a type which can't be converted" do
+          Test::Typed::INT.should eq(5)
+          {{ Test::Typed.has_constant?("ENUM") }}.should be_false
+        end
+      end
+
       context "enums" do
         it "maps an enum type" do
           {{ Test::Things.ancestors.includes?(Enum) }}.should be_true

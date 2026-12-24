@@ -35,6 +35,10 @@
 #define ENUM_TWO 2
 #define ENUM_THREE 3
 
+enum Unconverted { UnconvertedValue = 4 };
+#define TYPED_ENUM UnconvertedValue
+#define TYPED_INT 5
+
 #define FLAGS_ONE 1
 #define FLAGS_TWO 2
 #define FLAGS_FOUR 4

@@ -205,6 +205,7 @@ public:
   static constexpr float c_f32 = 1.2;
   static const bool c_b = true;
   static const bool c_false = false;
+  static constexpr std::size_t c_size = 8;
 
 protected:
   int x_prot;

@@ -18,12 +18,26 @@ module Bindgen
         when "LibC::Long" then "Int64" # Not Windows
         when "LibC::ULong" then "UInt64"
         {% end %}
+        when "LibC::SizeT"    then "UInt64" # `size_t` of 64-bit platforms
+        when "LibC::SSizeT"   then "Int64"
         when "LibC::LongLong" then "Int64"
         when "LibC::ULongLong" then "UInt64"
         else
           crystal_type
         end
         {% end %}
+      end
+
+      # Can `#convert` convert a value to *type*?  Not to an enumeration or a
+      # pointer, for example.
+      def convertible?(type : Parser::Type) : Bool
+        convert(0, type)
+        true
+      rescue Unconvertible
+        false
+      end
+
+      class Unconvertible < Exception
       end
 
       # Converts the Crystal *value* to represent a *type*.
@@ -48,7 +62,7 @@ module Bindgen
         when "Bool"    then !!value
         when "Nil"     then nil
         else
-          raise "Can't convert #{value.inspect} of #{value.class} to #{target_type}"
+          raise Unconvertible.new("Can't convert #{value.inspect} of #{value.class} to #{target_type}")
         end
       end
 

@@ -34,6 +34,9 @@ macros:
     map_as: Enum
     name: "Thing_\\1"
     destination: Things
+  "TYPED_(.*)": # Constants of an unwrapped type are left out
+    map_as: Constant
+    destination: Typed
   "FLAGS_(.*)":
     map_as: Enum
     flags: true

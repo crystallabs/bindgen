@@ -64,6 +64,7 @@ module Bindgen
           # A null pointer, like `((void *)0)`, is reported as `true`, and has
           # no literal.
           next if evaluated == true && define.type.try { |t| t.pointer > 0 }
+          next unless forced_type || type.convertible?(value_type)
           value = type.convert(evaluated, value_type)
 
           next if value.nil?
