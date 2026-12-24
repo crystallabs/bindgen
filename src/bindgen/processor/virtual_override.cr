@@ -42,6 +42,9 @@ module Bindgen
           add_superclass_init(superclass, klass)
           add_superclass_method(superclass, klass)
           create_subclass(klass, superclass)
+        elsif klass.origin.abstract?
+          # Only a C++ sub-class could be constructed
+          klass.nodes.reject! { |node| node.is_a?(Graph::Method) && node.origin.any_constructor? }
         end
 
         super
