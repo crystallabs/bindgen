@@ -290,6 +290,7 @@ struct Builtins {
   wchar_t nextWide(wchar_t c) { return c + 1; }
   long double longDouble() { return 1.5; }
   void takeLongDouble(const long double *) { }
+  void takeNull(decltype(nullptr)) { }
 };
 
 // Names whose prefix can't be removed, and names of pseudo-methods.
