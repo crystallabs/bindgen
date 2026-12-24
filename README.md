@@ -12,7 +12,7 @@ Add the dependency to `shard.yml`:
 dependencies:
   bindgen:
     github: Papierkorb/bindgen
-    version: ~> 0.17.0
+    version: ~> 0.18.0
 ```
 
 # Table of Contents
