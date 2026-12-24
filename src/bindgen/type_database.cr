@@ -384,7 +384,7 @@ module Bindgen
 
       # Type name to use in the Crystal `lib` block.  Namespace operators (`::`)
       # are automatically converted into underscores for types defined in
-      # `lib Binding`.
+      # `lib Binding`, and leading underscores are left out.
       def lib_type : String?
         typename = if @copy_structure || @builtin || @kind.enum?
                      @binding_type || @crystal_type || @cpp_type
@@ -393,9 +393,9 @@ module Bindgen
                    end
 
         if typename
-          parts = typename.split("::").map(&.camelcase)
           in_lib = !@builtin && !@kind.enum?
-          parts.join(in_lib ? "_" : "::")
+          typename = typename.lstrip('_') if in_lib # As in `_opaque_pthread_t`
+          typename.split("::").join(in_lib ? "_" : "::", &.camelcase)
         end
       end
 

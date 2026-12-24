@@ -74,6 +74,11 @@ describe "C-specific functionality" do
           Test::Digit::DIGIT2_D.should eq(2)
         end
 
+        it "leaves out leading underscores" do
+          Test::Underscore::EOF.should eq(-1)
+          Test::Underscore::EOF_2.should eq(-2)
+        end
+
         it "leaves out those of a type which can't be converted" do
           Test::Typed::INT.should eq(5)
           {{ Test::Typed.has_constant?("ENUM") }}.should be_false
@@ -97,6 +102,8 @@ describe "C-specific functionality" do
           Test::Numbered::Two.value.should eq(2)
           Test::Numbered::Two_2.value.should eq(22)
           Test::Numbered::Big.value.should eq(0x80000000)
+          Test::Underscored::One.value.should eq(1)
+          Test::Underscored::One_2.value.should eq(11)
         end
 
         it "maps a flags enum type" do
@@ -305,6 +312,10 @@ describe "C-specific functionality" do
           handle.should be_a(Test::Handle)
           Test::Handles.is_open(handle).should be_true
           Test::Handles.is_open(Test::Handle.new(unwrap: Pointer(Void).null)).should be_false
+        end
+
+        it "supports a name starting with an underscore" do
+          Test::Handles.state(Test::Handles.open).should be_a(Test::State)
         end
       end
 

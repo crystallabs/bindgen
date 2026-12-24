@@ -23,13 +23,13 @@ module Bindgen
       ENUM_FLAG_NONE = "None"
 
       # Regular expression for a CONSTANT
-      CONSTANT_RX = /^[A-Z_][A-Z0-9_]*$/
+      CONSTANT_RX = /^[A-Z][A-Z0-9_]*$/
 
       # Regular expression for a camel-cased symbol
-      CAMEL_CASE_RX = /^[A-Z_][A-Za-z0-9_]*$/
+      CAMEL_CASE_RX = /^[A-Z][A-Za-z0-9_]*$/
 
       # Regular expression for a type declaration, possibly generic
-      TYPE_DECL_RX = /^[A-Z_][A-Za-z0-9_]*(?:\(\*?[A-Z_][A-Za-z0-9_]*(?:, \*?[A-Z_][A-Za-z0-9_]*)*\))?$/
+      TYPE_DECL_RX = /^[A-Z][A-Za-z0-9_]*(?:\(\*?[A-Z][A-Za-z0-9_]*(?:, \*?[A-Z][A-Za-z0-9_]*)*\))?$/
 
       # Regular expression describing a method name
       METHOD_NAME_RX = /^[a-z_][A-Za-z0-9_]*[?!=]?$/

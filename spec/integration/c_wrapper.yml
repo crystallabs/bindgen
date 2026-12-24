@@ -15,6 +15,7 @@ processors:
 
 classes:
   opaque_handle: Handle # Declared only
+  _opaque_state: State # Starts with an underscore
   listed_t: Listed # Name of a typedef
 
 macros:
@@ -45,6 +46,12 @@ macros:
   "DIGIT_(.*)":
     map_as: Constant
     destination: Digit
+  "UNDERSCORE_(.*)":
+    map_as: Constant
+    destination: Underscore
+  "UNDERSCORED_(.*)":
+    map_as: Enum
+    destination: Underscored
   "TYPED_(.*)": # Constants of an unwrapped type are left out
     map_as: Constant
     destination: Typed

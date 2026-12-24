@@ -42,6 +42,12 @@
 
 #define DIGIT_2D 2
 
+// Neither a constant nor an enumerator can start with an underscore.
+#define UNDERSCORE__EOF -1
+#define UNDERSCORE_EOF -2
+#define UNDERSCORED__ONE 1
+#define UNDERSCORED_ONE 11
+
 enum Unconverted { UnconvertedValue = 4 };
 #define TYPED_ENUM UnconvertedValue
 #define TYPED_INT 5
@@ -156,6 +162,10 @@ extern "C" {
 typedef struct opaque_handle opaque_handle;
 opaque_handle *handle_open() { return reinterpret_cast<opaque_handle *>(0x1234); }
 bool handle_is_open(opaque_handle *handle) { return handle == handle_open(); }
+
+// Nor can a type.
+typedef struct _opaque_state opaque_state;
+opaque_state *handle_state(opaque_handle *handle) { return reinterpret_cast<opaque_state *>(handle); }
 
 // Known by the name of its typedef.
 typedef struct listed_s { int value; } listed_t;
