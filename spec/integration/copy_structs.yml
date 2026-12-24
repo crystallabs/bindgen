@@ -21,6 +21,7 @@ classes:
   PackedMember: PackedMember
   PackedLast: PackedLast
   PointerArray: PointerArray
+  FunctionPointers: FunctionPointers
   PaddedInline: PaddedInline
   PaddedMember: PaddedMember
   PaddedEnd: PaddedEnd
@@ -48,6 +49,7 @@ types:
   PackedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   PackedLast: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   PointerArray: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
+  FunctionPointers: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedInline: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedEnd: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }

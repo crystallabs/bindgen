@@ -165,8 +165,17 @@ struct PointerArray {
   int after;
 };
 
+struct FunctionPointers {
+  int (*callback)(int);
+  int (*table[2])(int);
+  int after;
+};
+
+int pointer_twice(int x) { return x * 2; }
 PointerArray pointer_array() { return { { nullptr, nullptr }, 7 }; }
 int pointer_array_size() { return sizeof(PointerArray); }
+FunctionPointers pointer_functions() { return { &pointer_twice, { nullptr, &pointer_twice }, 8 }; }
+int pointer_functions_size() { return sizeof(FunctionPointers); }
 
 // Only the last member is packed, which packs the structure as a whole.
 struct PackedLast {

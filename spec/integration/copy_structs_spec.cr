@@ -114,6 +114,15 @@ describe "copied structure functionality" do
           sizeof(Test::Binding::PointerArray).should eq(Test::Funcs.pointer_array_size)
           Test::Funcs.pointer_array.after.should eq(7)
         end
+
+        it "copies pointers to functions" do
+          sizeof(Test::Binding::FunctionPointers).should eq(Test::Funcs.pointer_functions_size)
+          subject = Test::Funcs.pointer_functions
+          subject.after.should eq(8)
+          subject.table[0].null?.should be_true
+          subject.table[1].should eq(subject.callback)
+          Proc(Int32, Int32).new(subject.callback, Pointer(Void).null).call(21).should eq(42)
+        end
       end
 
       context "padded structures" do

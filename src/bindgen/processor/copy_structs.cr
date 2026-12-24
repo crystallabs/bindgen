@@ -537,7 +537,7 @@ module Bindgen
       # pointers have.  Anything else is either passed as pointer, or as another
       # type than it really is (like `std::string` as `CrystalString`), which
       # is fine for a method argument, but not for a structure member.  A
-      # pointer to such a type becomes a `Void` pointer instead.
+      # pointer to such a type, or to a function, becomes a `Void` pointer instead.
       private def lib_struct_field(klass, field, result) : Call::Result
         type_name = field.full_name
         binding_pointer = result.pointer + (result.reference ? 1 : 0)
@@ -549,7 +549,7 @@ module Bindgen
                    nil # A pointer to a `StaticArray`.
                  elsif field.pointer_to_c_array?
                    "pointers to C arrays are only supported for complete arrays of built-in types"
-                 elsif !converted && binding_pointer == type_pointer_depth(field)
+                 elsif !converted && !field.function? && binding_pointer == type_pointer_depth(field)
                    nil # Same layout.
                  elsif field.pointer > 0
                    void = Parser::Type.builtin_type("void", pointer: field.pointer, extents: field.extents)
