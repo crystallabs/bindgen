@@ -413,3 +413,21 @@ struct Moody {
   virtual Mood mood() const { return Mood::Happy; }
   Mood ask() const { return mood(); }
 };
+
+// An override has to repeat these specifiers.
+struct Specified {
+  virtual ~Specified() { }
+  virtual int nothrow(int x) noexcept { return x; }
+  virtual int onLvalue(int x) & { return x; }
+  virtual int both(int x) const & noexcept { return x; }
+
+  int callAll() { return nothrow(1) * 100 + onLvalue(2) * 10 + both(3); }
+};
+
+struct SpecifiedChild : Specified { };
+
+template <typename T> struct SpecifiedTemplate {
+  virtual ~SpecifiedTemplate() { }
+  virtual T nothrow(T x) noexcept { return x; }
+  T call(T x) { return nothrow(x); }
+};

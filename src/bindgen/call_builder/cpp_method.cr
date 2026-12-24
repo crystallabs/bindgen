@@ -53,7 +53,11 @@ module Bindgen
           # Returning a `void` from a void method generates a warning.
           result_type = func_result unless call.result.type.pure_void?
           const = "const " if call.origin.const?
-          override = "override " if overriding?
+
+          if overriding?
+            specifiers = call.origin.override_specifiers
+            override = specifiers.empty? ? "override " : "#{specifiers} override "
+          end
 
           %[#{func_result} #{call.name}(#{func_args}) #{const}#{override}{\n] \
           %[#{code_body(const, call, platform, result_type)}\n] \

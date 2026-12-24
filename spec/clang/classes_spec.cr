@@ -172,6 +172,36 @@ describe "clang tool classes feature" do
     )
   end
 
+  it "exports what the override of a virtual method has to repeat" do
+    clang_tool(
+      <<-CPP,
+        struct Specified {
+          virtual int plain();
+          virtual int nothrow() noexcept;
+          virtual int maybe() noexcept(false);
+          virtual int lvalue() &;
+          virtual int both() const & noexcept;
+          int nonvirtual() noexcept;
+        };
+        CPP
+      "-c Specified",
+      classes: {
+        Specified: {
+          methods: [
+            {name: "plain", overrideSpecifiers: ""},
+            {name: "nothrow", overrideSpecifiers: "noexcept"},
+            {name: "maybe", overrideSpecifiers: ""},
+            {name: "lvalue", overrideSpecifiers: "&"},
+            {name: "both", overrideSpecifiers: "& noexcept"},
+            {name: "nonvirtual", overrideSpecifiers: ""},
+            {name: "operator=", isBuiltin: true},
+            {name: "operator=", isBuiltin: true},
+          ],
+        },
+      },
+    )
+  end
+
   it "exports if a class is final" do
     clang_tool(
       <<-CPP,

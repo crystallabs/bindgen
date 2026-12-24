@@ -131,6 +131,27 @@ describe "C++ virtual overriding from Crystal feature" do
         end
       end
 
+      # Overrides methods with specifiers, inherited ones too
+      class SpecifiedOverride < Test::SpecifiedChild
+        def nothrow(x : Int32) : Int32
+          super + 3
+        end
+
+        def on_lvalue(x : Int32) : Int32
+          super + 3
+        end
+
+        def both(x : Int32) : Int32
+          super + 3
+        end
+      end
+
+      class SpecifiedTemplateOverride < Test::SpecifiedTemplate
+        def nothrow(x : Int32) : Int32
+          super + 3
+        end
+      end
+
       # Test calling superclass method from overridden method
       class OverrideThing < Test::Base
         def calc(a, b)
@@ -235,6 +256,14 @@ describe "C++ virtual overriding from Crystal feature" do
 
         it "is constructed by a Crystal subclass" do
           Maker.new.make.should eq(42)
+        end
+      end
+
+      context "noexcept and reference-qualified methods" do
+        it "are overridden like others" do
+          Test::Specified.new.call_all.should eq(123)
+          SpecifiedOverride.new.call_all.should eq(456)
+          SpecifiedTemplateOverride.new.call(1).should eq(4)
         end
       end
 

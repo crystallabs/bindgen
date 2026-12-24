@@ -548,6 +548,7 @@ module Bindgen
           first_default_argument: method.first_default_argument,
           return_type: method.return_type,
           deprecated: method.deprecated?,
+          override_specifiers: method.override_specifiers,
           origin: method.origin, # A variant of its origin stays one
           crystal_name: method.explicit_crystal_name? ? method.crystal_name : nil,
           doc: method.doc,
@@ -571,6 +572,7 @@ module Bindgen
           first_default_argument: method.first_default_argument,
           return_type: method.return_type,
           deprecated: method.deprecated?,
+          override_specifiers: method.override_specifiers,
           origin: method.origin, # A variant of its origin stays one
           crystal_name: method.explicit_crystal_name? ? method.crystal_name : nil,
           doc: method.doc,

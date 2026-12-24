@@ -79,6 +79,11 @@ module Bindgen
       @[JSON::Field(key: "isFinal")]
       getter? final : Bool
 
+      # The specifiers an override of this virtual function has to repeat in
+      # C++, besides `const`: `&` and `noexcept`.
+      @[JSON::Field(key: "overrideSpecifiers")]
+      getter override_specifiers : String = ""
+
       # Does this function use the C ABI?
       @[JSON::Field(key: "isExternC")]
       getter? extern_c : Bool
@@ -163,7 +168,7 @@ module Bindgen
         @access = AccessSpecifier::Public, @type = Type::MemberMethod,
         @const = false, @virtual = false, @pure = false, @final = false, @extern_c = false,
         @builtin = false, @origin = nil, @crystal_name = nil, @binding_name = nil,
-        @doc = nil, @deprecated = false, @free_function = false,
+        @doc = nil, @deprecated = false, @free_function = false, @override_specifiers = "",
       )
       end
 
@@ -285,6 +290,7 @@ module Bindgen
             origin: self,
             doc: @doc,
             deprecated: @deprecated,
+            override_specifiers: @override_specifiers,
             free_function: @free_function,
           )
 
@@ -344,6 +350,7 @@ module Bindgen
           builtin: @builtin,
           origin: self,
           deprecated: @deprecated,
+          override_specifiers: @override_specifiers,
           free_function: @free_function,
         )
       end
@@ -674,6 +681,7 @@ module Bindgen
           binding_name: binding_method_name,
           doc: @doc,
           deprecated: @deprecated,
+          override_specifiers: @override_specifiers,
           free_function: @free_function,
         )
       end
@@ -880,6 +888,7 @@ module Bindgen
           builtin: @builtin,
           doc: @doc || other.doc,
           deprecated: @deprecated || other.deprecated?,
+          override_specifiers: @override_specifiers,
           free_function: @free_function,
         )
       end
@@ -915,6 +924,7 @@ module Bindgen
           final: @final,
           doc: @doc,
           deprecated: @deprecated,
+          override_specifiers: @override_specifiers,
           free_function: @free_function,
         )
       end
@@ -941,6 +951,7 @@ module Bindgen
           final: @final,
           doc: @doc,
           deprecated: @deprecated,
+          override_specifiers: @override_specifiers,
           free_function: @free_function,
         )
       end

@@ -68,6 +68,27 @@ void RecordMatchHandler::finish() {
 	}
 }
 
+// Is a function of *type* declared to throw nothing?
+static bool isNoexcept(const clang::FunctionProtoType *type) {
+	// The specifier of a template instance's method is instantiated on use.
+	if (type->getExceptionSpecType() == clang::EST_Uninstantiated)
+		type = type->getExceptionSpecTemplate()->getType()->getAs<clang::FunctionProtoType>();
+
+	return !clang::isUnresolvedExceptionSpec(type->getExceptionSpecType()) && type->isNothrow();
+}
+
+// The specifiers an override of the virtual *method* has to repeat, besides
+// `const`.
+static std::string overrideSpecifiers(const clang::CXXMethodDecl *method) {
+	std::string specifiers;
+	if (method->getRefQualifier() == clang::RQ_LValue) specifiers = "&";
+
+	if (isNoexcept(method->getType()->castAs<clang::FunctionProtoType>()))
+		specifiers += specifiers.empty() ? "noexcept" : " noexcept";
+
+	return specifiers;
+}
+
 bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMethodDecl *method, bool isSignal) {
 	// For a destructor, only store if this type can be destructed.
 	if (llvm::isa<clang::CXXDestructorDecl>(method)) {
@@ -88,6 +109,7 @@ bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMe
 	m.isPure = method->isPure();
 #endif
 	m.isFinal = method->hasAttr<clang::FinalAttr>();
+	if (m.isVirtual) m.overrideSpecifiers = overrideSpecifiers(method);
 	m.isExternC = method->isExternC();
 	m.isDeprecated = method->hasAttr<clang::DeprecatedAttr>();
 	m.access = method->getAccess();

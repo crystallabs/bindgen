@@ -50,6 +50,9 @@ classes:
   GreeterObject: GreeterObject
   TextGreeter: TextGreeter
   Moody: Moody
+  Specified: Specified
+  SpecifiedChild: SpecifiedChild
+  "SpecifiedTemplate<int>": SpecifiedTemplate
 
 enums:
   Mood: Mood

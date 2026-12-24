@@ -118,6 +118,7 @@ struct Method {
 	bool isVirtual = false; // Is this method virtual?
 	bool isPure = false; // Pure virtual?
 	bool isFinal = false; // Virtual, but can't be overridden?
+	std::string overrideSpecifiers; // What an override has to repeat, besides `const`: `& noexcept`
 	bool isExternC = false; // Does the function use C ABI?
 	bool isDeprecated = false; // Is it declared `[[deprecated]]`?
 	bool isFreeFunction = false; // A free function of `member_functions`, taking `self` as its first argument
