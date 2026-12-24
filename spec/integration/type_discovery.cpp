@@ -113,5 +113,9 @@ namespace Space {
     Body planet;
     Planet mars;
     Body *body() { return &mars; }
+
+    Body *m_favourite = nullptr;
+    void setFavourite(Body *body) { m_favourite = body; }
+    Body *favourite() { return m_favourite; }
   };
 }

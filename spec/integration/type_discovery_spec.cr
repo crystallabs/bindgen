@@ -3,6 +3,17 @@ require "./spec_helper"
 describe "type discovery feature" do
   it "works" do
     build_and_run("type_discovery") do
+      private class Titled(T) < Test::Space::Planet
+        getter title : T
+
+        def initialize(@title : T)
+          super()
+        end
+      end
+
+      class NamedPlanet < Titled(String)
+      end
+
       class Visitor < Test::Shapes
         getter seen = [] of String
 
@@ -234,6 +245,16 @@ describe "type discovery feature" do
 
         it "are constructed if they have an operator new" do
           Test::Space::Planet.new.moons.should eq(2)
+        end
+      end
+
+      context "generic Crystal classes" do
+        it "are the same object when it comes back from C++" do
+          universe = Test::Space::Universe.new
+          {Titled(String).new("a"), Titled(Int32).new(1), NamedPlanet.new("b")}.each do |planet|
+            universe.favourite = planet
+            universe.favourite.same?(planet).should be_true
+          end
         end
       end
     end

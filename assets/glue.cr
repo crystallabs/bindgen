@@ -110,8 +110,20 @@ module BindgenHelper
   # *pointer*, in that object, if Crystal allocated it.  The generated
   # constructors call this, and a pointer to the object coming back from C++
   # is wrapped by *crystal* again, see `.crystal_object` and SPEC.md §2.3.7.
-  def self.set_crystal_object(pointer : Pointer, crystal : Reference) : Nil
+  def self.set_crystal_object(pointer : Pointer, crystal : T) : Nil forall T
+    T.bindgen_register_instance if T.responds_to?(:bindgen_register_instance)
     Binding.bindgen_set_crystal_object(pointer.as(Void*), crystal.as(Void*))
+  end
+
+  # The superclasses of the instances of generic classes, like
+  # `CRYSTAL_SUPERCLASS_IDS`: added to as the first object is constructed.  The
+  # hash is replaced, not changed, as another thread may be reading it.
+  @@generic_superclass_ids = {} of Int32 => Int32
+
+  def self.register_generic_class(klass : T.class, superclass : S.class) : Nil forall T, S
+    id = T.crystal_instance_type_id
+    return if @@generic_superclass_ids.has_key?(id)
+    @@generic_superclass_ids = @@generic_superclass_ids.merge({id => S.crystal_instance_type_id})
   end
 
   # The Crystal object which constructed the C++ object at *pointer*, if there
@@ -132,7 +144,7 @@ module BindgenHelper
 
     id = object.as(Int32*).value
     until id == T.crystal_instance_type_id
-      id = CRYSTAL_SUPERCLASS_IDS[id]? || return nil
+      id = CRYSTAL_SUPERCLASS_IDS[id]? || @@generic_superclass_ids[id]? || return nil
     end
 
     object.as(T)
@@ -160,8 +172,24 @@ module BindgenHelper
         BindgenHelper.register_class(self, superclass)
       end
 
+      # Registers the instances of generic classes among this class and its
+      # superclasses, which aren't known as the class is defined.
+      def self.bindgen_register_instance : Nil
+      end
+
+      def self.bindgen_register_generic_class(superclass : S.class) : Nil forall S
+        BindgenHelper.register_generic_class(self, superclass)
+      end
+
       macro inherited
-        bindgen_register_class(\{{ @type.superclass }})
+        \{% if @type.type_vars.empty? %}
+          bindgen_register_class(\{{ @type.superclass }})
+        \{% else %}
+          def self.bindgen_register_instance : Nil
+            super
+            bindgen_register_generic_class(\{{ @type.superclass }})
+          end
+        \{% end %}
       end
     end
   end
