@@ -688,7 +688,7 @@ extern "C" __attribute__((weak)) void bindgen_destroy_pending() {
 }
 
 template <typename T>
-struct CrystalGCCleanupWrapper: public BindgenGCObject, public T, public gc_cleanup
+struct CrystalGCCleanupWrapper: public BindgenGCObject, public T
 {
   /* Called by the glue only, so this is a good time for the destructions which
    * finalizers inside of the other `operator new` put off: the program may
@@ -730,8 +730,7 @@ struct CrystalGCCleanupWrapper: public BindgenGCObject, public T, public gc_clea
   using BindgenGCObject::bindgen_destroyed;
 
 private:
-  /* The finalizer, replacing `gc_cleanup::cleanup`, which can't tell an object
-   * C++ destroyed from a live one.  In the main thread it destroys the object,
+  /* The finalizer.  In the main thread it destroys the object,
    * after the objects finalized in other threads, which queued them for it,
    * see `bindgen_defer_destruction`; in another thread it queues the object.
    */
@@ -757,9 +756,10 @@ private:
     self->~CrystalGCCleanupWrapper();
   }
 
-  // Registers `bindgen_cleanup` once `gc_cleanup` registered its own.
+  // Registers `bindgen_cleanup`, unless there's nothing to destroy.
   struct Finalizer {
     Finalizer(CrystalGCCleanupWrapper *self) {
+      if (std::is_trivially_destructible<T>::value) return;
       void *base = GC_base(self);
       if (base == nullptr) return; // Not on the GC heap
       void *displacement = reinterpret_cast<void *>(reinterpret_cast<char *>(self) - static_cast<char *>(base));
