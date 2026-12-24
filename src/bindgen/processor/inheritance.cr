@@ -161,7 +161,8 @@ module Bindgen
               known.none?(&.equals_virtually?(method))
             else
               moved && method.member_method? &&
-                klass.methods.none? { |m| m.name == method.name }
+                klass.methods.none? { |m| m.name == method.name } &&
+                !(superclass && crystal_method?(superclass, method))
             end
           end
 
@@ -170,6 +171,16 @@ module Bindgen
 
         # Like `Parser::Class#wrap_methods`, wrap const-overloads only once.
         Util.uniq_by(list) { |a, b| a.equals_except_const?(b) || a.equals_virtually?(b) }
+      end
+
+      # Does *klass*, or a class it inherits from, have a method which *method*
+      # would override in Crystal, though it doesn't in C++?
+      private def crystal_method?(klass : Graph::Class, method) : Bool
+        return true if klass.origin.wrap_methods.any?(&.same_crystal_signature?(method))
+
+        first, others = split_bases(klass.origin)
+        others.any? { |base| crystal_method?(base, method) } ||
+          (first ? crystal_method?(first, method) : false)
       end
 
       # Virtual methods of the wrapped ancestors of *klass* through the first

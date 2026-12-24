@@ -3,6 +3,9 @@
 # Uses the default processor pipeline.
 
 classes:
+  SizeFirst: SizeFirst
+  SizeSecond: SizeSecond
+  SizeBoth: SizeBoth
   CopiedPoint: CopiedPoint
   PointReader: PointReader
 

@@ -17,6 +17,13 @@ describe "a configuration of class hierarchies" do
         end
       end
 
+      it "calls the first of several inherited methods of the same name" do
+        both = Test::SizeBoth.new
+        both.size.should eq(1)
+        both.first.should eq(11)
+        both.second.should eq(22)
+      end
+
       it "passes copied structures by reference to an override" do
         Test::PointReader.new.call_all.should eq(333)
         ReaderOverride.new.call_all.should eq(456)
