@@ -40,7 +40,16 @@ module Bindgen
           end
         when .member_method?, .member_getter?, .member_setter?, .signal?, .operator?,
              .conversion_operator?
-          if exact_member
+          if through = method.inherited_through
+            # Its name may be ambiguous or hidden in the class it is copied to
+            const = "const " if method.const?
+            self_var = "static_cast<#{const}#{through[0]} *>(#{self_var})"
+            if exact_member
+              "#{self_var}->#{through[1]}::#{method.name}"
+            else
+              "static_cast<#{const}#{through[1]} *>(#{self_var})->#{method.name}"
+            end
+          elsif exact_member
             "#{self_var}->#{qualified method}"
           else
             "#{self_var}->#{method.name}"

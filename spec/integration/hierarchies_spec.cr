@@ -3,6 +3,12 @@ require "./spec_helper"
 describe "a configuration of class hierarchies" do
   it "works" do
     build_and_run("hierarchies") do
+      class HidingOverride < Test::OverloadHiding
+        def over(x : Float64) : Int32
+          super + 100
+        end
+      end
+
       class ReaderOverride < Test::PointReader
         def reference(point : Test::CopiedPoint) : Int32
           point.y
@@ -22,6 +28,28 @@ describe "a configuration of class hierarchies" do
         both.size.should eq(1)
         both.first.should eq(11)
         both.second.should eq(22)
+      end
+
+      it "keeps renamed methods and free functions of a further base" do
+        both = Test::SendBoth.new
+        both.transmit.should eq(23)
+        both.hash_of(1).should eq(25)
+      end
+
+      it "calls an inherited overload the class hides" do
+        hiding = Test::OverloadHiding.new
+        hiding.over(1).should eq(10)
+        hiding.over(2.5).should eq(2)
+        Test::OverloadBase.call_double(hiding).should eq(2)
+
+        override = HidingOverride.new
+        override.over(2.5).should eq(102)
+        Test::OverloadBase.call_double(override).should eq(102)
+        Test::OverloadBase.call_int(override).should eq(10)
+      end
+
+      it "calls a method inherited twice" do
+        Test::DiamondBottom.new.kind.should eq(1)
       end
 
       it "passes copied structures by reference to an override" do

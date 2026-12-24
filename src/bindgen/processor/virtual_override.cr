@@ -228,7 +228,7 @@ module Bindgen
           )
 
           method.calls[Graph::Platform::Cpp] =
-            build_cpp_forwarder(node.origin, subclass.name, klass.origin.name, false)
+            build_cpp_forwarder(node.origin, subclass.name, klass, false)
 
           # Generates a C++ wrapper function that always calls the base class
           # method, but only for concrete methods that are accessible.  The
@@ -314,14 +314,14 @@ module Bindgen
       end
 
       private def build_cpp_forwarder(
-        method : Parser::Method, class_name, parent_class, in_superclass : Bool,
+        method : Parser::Method, class_name, klass : Graph::Class, in_superclass : Bool,
       ) : Call
+        parent_class = klass.origin.name
         original = CallBuilder::CppMethodCall.new(@db)
         wrapper = CallBuilder::CppMethod.new(@db)
         to_crystal = CallBuilder::CppToCrystalProc.new(@db)
         proc_name = "_self_->bgJump.#{method.mangled_name}"
-        parent_method_name = in_superclass ? method.name.chomp("_SUPER") : method.name
-        parent_target = "#{parent_class}::#{parent_method_name}"
+        parent_target = implementation_name(method, klass)
         target = original.build(method, name: parent_target) if in_superclass || !(method.pure? || method.private?)
 
         wrapper.build(
@@ -332,6 +332,25 @@ module Bindgen
           in_superclass: in_superclass,
           wrapped_class: parent_class,
         )
+      end
+
+      # The expression calling the C++ implementation of the *method* of *klass*
+      # non-virtually, in the shadow sub-class.  An inherited method is named by
+      # the class declaring it, on the direct base-class it comes from: another
+      # overload in *klass* hides its name there, and a method of the same name
+      # in another base-class makes it ambiguous.
+      private def implementation_name(method : Parser::Method, klass : Graph::Class) : String
+        return "#{klass.origin.name}::#{method.name}" if method.class_name == klass.origin.name && !method.inherited_through
+
+        direct, declaring = method.inherited_through || {superclass_name(klass), method.class_name}
+        return "#{declaring}::#{method.name}" unless direct
+
+        "static_cast<#{"const " if method.const?}#{direct} *>(_self_)->#{declaring}::#{method.name}"
+      end
+
+      # The C++ name of the class *klass* inherits from in Crystal.
+      private def superclass_name(klass : Graph::Class) : String?
+        klass.base_class.try { |name| Graph::Path.from(name).lookup(klass).as?(Graph::Class).try(&.origin.name) }
       end
 
       # Builds the `Superclass` forwarder of the method *node*, with the hooks

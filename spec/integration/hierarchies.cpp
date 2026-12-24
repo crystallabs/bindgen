@@ -16,6 +16,37 @@ struct SizeSecond {
 // `size` is ambiguous in C++, and the one of the first base in Crystal.
 struct SizeBoth : SizeFirst, SizeSecond { };
 
+struct SendFirst { };
+struct SendSecond {
+  int send() { return 23; } // Renamed
+};
+
+inline int hashOf(const SendSecond &, int seed) { return 24 + seed; }
+
+struct SendBoth : SendFirst, SendSecond { };
+
+struct OverloadBase {
+  virtual ~OverloadBase() { }
+  virtual int over(int) { return 1; }
+  virtual int over(double) { return 2; }
+
+  static int callInt(OverloadBase *object) { return object->over(1); }
+  static int callDouble(OverloadBase *object) { return object->over(2.5); }
+};
+
+struct OverloadHiding : OverloadBase {
+  int over(int) override { return 10; }
+};
+
+struct DiamondTop {
+  virtual ~DiamondTop() { }
+  virtual int kind() { return 1; }
+};
+
+struct DiamondLeft : DiamondTop { };
+struct DiamondRight : DiamondTop { };
+struct DiamondBottom : DiamondLeft, DiamondRight { };
+
 struct CopiedPoint { int x; int y; };
 
 struct PointReader {

@@ -151,6 +151,13 @@ module Bindgen
       @[JSON::Field(ignore: true)]
       getter origin : Method?
 
+      # If this is the method of a further base-class, copied into a class
+      # deriving from it by `Processor::Inheritance`: the direct base-class of
+      # that class, and the class declaring the method.  C++ calls it through
+      # these, as its name may be ambiguous, or hidden, in the class.
+      @[JSON::Field(ignore: true)]
+      property inherited_through : {String, String}?
+
       def initialize(
         @name, @class_name, @return_type, @arguments, @first_default_argument = nil,
         @access = AccessSpecifier::Public, @type = Type::MemberMethod,

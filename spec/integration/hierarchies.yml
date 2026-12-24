@@ -2,12 +2,25 @@
 
 # Uses the default processor pipeline.
 
+member_functions: [ hashOf ]
+
 classes:
   SizeFirst: SizeFirst
   SizeSecond: SizeSecond
   SizeBoth: SizeBoth
+  SendFirst: SendFirst
+  SendSecond: SendSecond
+  SendBoth: SendBoth
+  OverloadBase: OverloadBase
+  OverloadHiding: OverloadHiding
+  DiamondTop: DiamondTop
+  DiamondLeft: DiamondLeft
+  DiamondRight: DiamondRight
+  DiamondBottom: DiamondBottom
   CopiedPoint: CopiedPoint
   PointReader: PointReader
 
 types:
+  SendSecond:
+    rename: { send: transmit }
   CopiedPoint: { copy_structure: true }

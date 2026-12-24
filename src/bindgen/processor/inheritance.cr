@@ -166,7 +166,7 @@ module Bindgen
             end
           end
 
-          moved ? methods.map { |m| move_method(m, klass.name) } : methods
+          moved ? methods.map { |m| move_method(m, klass.name, base.origin.name) } : methods
         end
 
         # Like `Parser::Class#wrap_methods`, wrap const-overloads only once.
@@ -535,12 +535,16 @@ module Bindgen
           return_type: method.return_type,
           deprecated: method.deprecated?,
           origin: method.origin, # A variant of its origin stays one
-        )
+          crystal_name: method.explicit_crystal_name? ? method.crystal_name : nil,
+          doc: method.doc,
+          free_function: method.free_function?,
+        ).tap(&.inherited_through = method.inherited_through)
       end
 
-      # Returns a copy of *method* as member of the class *class_name*.
-      private def move_method(method, class_name)
-        Parser::Method.new(
+      # Returns a copy of *method*, a method of the direct base-class *base_name*
+      # of *class_name*, as member of the class *class_name*.
+      private def move_method(method, class_name, base_name)
+        moved = Parser::Method.new(
           type: method.type,
           name: method.name,
           access: method.access,
@@ -554,7 +558,12 @@ module Bindgen
           return_type: method.return_type,
           deprecated: method.deprecated?,
           origin: method.origin, # A variant of its origin stays one
+          crystal_name: method.explicit_crystal_name? ? method.crystal_name : nil,
+          doc: method.doc,
+          free_function: method.free_function?,
         )
+        moved.inherited_through = {base_name, method.class_name}
+        moved
       end
 
       # Returns a non-abstract copy of *klass*.
