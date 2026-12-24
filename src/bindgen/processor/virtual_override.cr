@@ -109,6 +109,9 @@ module Bindgen
           node.origin if node.is_a?(Graph::Method) && overridable?(node) && !private_override?(klass.origin, node.origin)
         end
         pure = pure_methods(klass.origin)
+        # Only the destructor is, which the sub-class defines
+        return true if pure.empty? && bases_known?(klass.origin)
+
         if pure.empty? # They're of a base which isn't configured
           Log.warn { "#{klass.diagnostics_path} can't be subclassed from Crystal: it inherits a pure virtual method of a class which isn't wrapped" }
           return false
@@ -123,6 +126,14 @@ module Bindgen
         end
 
         missing.empty?
+      end
+
+      # Are the bases of *klass*, direct or not, all configured?
+      private def bases_known?(klass : Parser::Class) : Bool
+        klass.bases.all? do |base|
+          base_klass = class_by_name?(base.name)
+          !base_klass.nil? && bases_known?(base_klass)
+        end
       end
 
       private def same_arguments?(left : Parser::Method, right : Parser::Method) : Bool
