@@ -40,6 +40,11 @@ __int128: { ignore: true }
 __float128: { ignore: true }
 _Float16: { ignore: true }
 
+# The result of a C++20 `operator<=>`, unless it returns an `int`.
+"std::strong_ordering": { ignore: true }
+"std::weak_ordering": { ignore: true }
+"std::partial_ordering": { ignore: true }
+
 # Long types
 "long int": { binding_type: "LibC::Long", kind: Struct, builtin: true }
 "long long int": { binding_type: "LibC::LongLong", kind: Struct, builtin: true }

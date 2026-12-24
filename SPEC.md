@@ -86,7 +86,7 @@ An overloaded operator is a method which:
 |`--(int)`|`post_pred!`|
 |`!()`|`not`|
 |`*()`|`deref`|
-|`==(T)`, `!=(T)`, `<(T)`, `>(T)`, `<=(T)`, `>=(T)`|`operator` dropped|
+|`==(T)`, `!=(T)`, `<(T)`, `>(T)`, `<=(T)`, `>=(T)`, `<=>(T)`|`operator` dropped|
 |`+(T)`, `-(T)`, `*(T)`, `/(T)`, `%(T)`, `&(T)`, `|(T)`, `^(T)`, `<<(T)`, `>>(T)`|`operator` dropped|
 |`+=(T)`|`add!(T)`|
 |`-=(T)`|`sub!(T)`|
@@ -113,11 +113,15 @@ A conversion operator becomes a method named after its type: `operator bool()`
 is `#to_bool`, `operator unsigned int()` is `#to_unsigned_int`.  One to a type
 without rules is ignored.
 
+An `operator<=>` returning a `std::strong_ordering` or another of the standard
+library's orderings, like a defaulted one, is ignored too, unless the type is
+given rules.
+
 The following C++ operators are ignored: `&()`, `->()`, `->*(T)`, `,(T)`.
 
 The following Crystal operators are overloadable, but unused by Bindgen:
-`&+`, `&-`, `&+(T)`, `&-(T)`, `&*(T)`, `&**(T)`, `//(T)`, `===(T)`, `<=>(T)`,
-`[]?(*T)`, `[]=(*T, U)`.
+`&+`, `&-`, `&+(T)`, `&-(T)`, `&*(T)`, `&**(T)`, `//(T)`, `===(T)`, `[]?(*T)`,
+`[]=(*T, U)`.
 
 ### §2.2 Arguments
 

@@ -35,7 +35,7 @@ module Bindgen
       METHOD_NAME_RX = /^[a-z_][A-Za-z0-9_]*[?!=]?$/
 
       # Regular expression describing a operator method name
-      OPERATOR_METHOD_NAME_RX = /^([\+\-\*\/\%\&\|\^\>\<\~]|\<\<|\>\>|[\!\=\<\>]=|=[\<\>]|\[\])$/
+      OPERATOR_METHOD_NAME_RX = /^([\+\-\*\/\%\&\|\^\>\<\~]|\<=\>|\<\<|\>\>|[\!\=\<\>]=|=[\<\>]|\[\])$/
 
       # Regular expression for a Crystal `Enumerable` typename, which may be of
       # tuples: `Enumerable({K, V})`
