@@ -16,9 +16,17 @@ function print_clang_error {
   echo "  Full path to clang/: $CLANG_DIR"
 }
 
-# `make` leaves the tool alone if the change doesn't concern it.
+# `make` leaves the tool alone if the change doesn't concern it.  CMake refuses
+# the cache of another directory, left if this one was moved or copied.
 function build_parser {
-  ( cd "$CLANG_DIR" && cmake . && make && touch parser )
+  (
+    cd "$CLANG_DIR" || exit
+    if [ -f CMakeCache.txt ] && ! grep -qxF "CMAKE_HOME_DIRECTORY:INTERNAL=$CLANG_DIR" CMakeCache.txt; then
+      rm -rf CMakeCache.txt CMakeFiles
+    fi
+
+    cmake . && make && touch parser
+  )
 }
 
 # Is a source newer than the clang tool, for example after an upgrade?  The
@@ -48,7 +56,15 @@ BINARY="$BASE/bin/bindgen"
 # The sources, and the shards they use.
 SOURCES=(src assets builtin_types.yml shard.yml shard.lock lib)
 
-if [ ! -x "$BINARY" ] || [ -n "$(find "${SOURCES[@]}" -newer "$BINARY" -print -quit 2>/dev/null)" ]; then
+# The binary reads files of the directory it was built in, which this one isn't
+# any more if it was moved or copied.
+BUILT_IN="$BASE/bin/.built_in"
+
+function binary_moved {
+  [ -f "$BUILT_IN" ] && [ "$(cat "$BUILT_IN")" != "$BASE" ]
+}
+
+if [ ! -x "$BINARY" ] || binary_moved || [ -n "$(find "${SOURCES[@]}" -newer "$BINARY" -print -quit 2>/dev/null)" ]; then
   if ! command -v crystal > /dev/null; then
     echo "** Can't build bin/bindgen: \`crystal\` isn't in your \$PATH." >&2
     exit 127
@@ -60,6 +76,7 @@ if [ ! -x "$BINARY" ] || [ -n "$(find "${SOURCES[@]}" -newer "$BINARY" -print -q
     echo "** Building bin/bindgen failed.  Did you run \`shards install\` in $BASE?" >&2
     exit 1
   }
+  echo "$BASE" > "$BUILT_IN"
 fi
 
 # Paths, also the one of `--chdir`, are relative to the directory of the user.

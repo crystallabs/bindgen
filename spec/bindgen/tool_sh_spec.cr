@@ -3,15 +3,16 @@ require "file_utils"
 
 # Runs `tool.sh` with *args* in *root*, a fake installation of bindgen, from the
 # directory `root/project`.  Its `bin/bindgen` prints its working directory and
-# arguments, and `cmake` and `make` are replaced by scripts, *make* being one of
-# them.  Returns the output, the errors, and the exit code.
-private def run_tool_sh(root, *args, make = "echo made > parser") : {String, String, Int32}
+# arguments, and `cmake`, `make` and `crystal` are replaced by scripts, *make* and
+# *crystal* being two of them.  Returns the output, the errors, and the exit code.
+private def run_tool_sh(root, *args, make = "echo made > parser", crystal = "true") : {String, String, Int32}
   FileUtils.cp("#{__DIR__}/../../tool.sh", "#{root}/tool.sh")
 
   {
-    "path/cmake"  => "true",
-    "path/make"   => make,
-    "bin/bindgen" => %(echo "$(basename "$PWD") $*"),
+    "path/cmake"   => "true",
+    "path/make"    => make,
+    "path/crystal" => crystal,
+    "bin/bindgen"  => %(echo "$(basename "$PWD") $*"),
   }.each do |name, code|
     path = "#{root}/#{name}"
     FileUtils.mkdir_p(File.dirname(path))
@@ -72,6 +73,33 @@ describe "tool.sh" do
     with_installation(built: 1.minute) do |root|
       run_tool_sh(root, "foo.yml", make: "false").should eq({"project foo.yml\n", "", 0})
       File.read("#{root}/clang/parser").should eq("old")
+    end
+  end
+
+  it "drops the CMake cache of another directory" do
+    with_installation(built: 2.hours) do |root|
+      cache = "#{root}/clang/CMakeCache.txt"
+      File.write(cache, "CMAKE_HOME_DIRECTORY:INTERNAL=#{File.realpath(root)}/clang\n")
+      run_tool_sh(root, "foo.yml", make: "false")
+      File.exists?(cache).should be_true
+
+      File.write(cache, "CMAKE_HOME_DIRECTORY:INTERNAL=/elsewhere/clang\n")
+      run_tool_sh(root, "foo.yml", make: "false")
+      File.exists?(cache).should be_false
+    end
+  end
+
+  it "builds bindgen again after it was moved" do
+    with_installation(built: 1.minute) do |root|
+      run_tool_sh(root, "foo.yml", crystal: "false")[2].should eq(0)
+
+      File.write("#{root}/bin/.built_in", "/elsewhere\n")
+      run_tool_sh(root, "foo.yml", crystal: "false")[2].should eq(1)
+
+      output, error, _ = run_tool_sh(root, "foo.yml")
+      output.should eq("project foo.yml\n")
+      error.should contain("Building bin/bindgen")
+      File.read("#{root}/bin/.built_in").should eq("#{File.realpath(root)}\n")
     end
   end
 
