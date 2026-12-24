@@ -179,7 +179,8 @@ module Bindgen
       def each_wrappable_method(&)
         @methods.each do |method|
           next if method.private?
-          next if method.has_move_semantics? # Move semantics are hard to wrap.
+          next if method.has_move_semantics?     # Move semantics are hard to wrap.
+          next unless method.supported_operator? # Like `operator[](int, int)`
 
           # Don't try to wrap copy-constructors in an abstract class.
           next if abstract? && method.copy_constructor?
