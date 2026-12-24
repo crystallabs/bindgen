@@ -121,9 +121,6 @@ jobs:
   macos:
     name: macOS (Homebrew LLVM, ${{ matrix.link }})
     runs-on: macos-latest
-    # GitHub often has no macOS runner to give, which cancels the job and failed
-    # the run.  Look at the job itself for the results of the specs.
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
