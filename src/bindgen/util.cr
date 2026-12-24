@@ -80,12 +80,7 @@ module Bindgen
       mangle_type_name(cpp_name.gsub('-', "Neg")).squeeze('_').strip('_')
     end
 
-    # Mangles a list of type-names into a combined string.
-    def self.mangle_type_names(full_type_names : String)
-      full_type_names.map { |x| mangle_type_name x }.join("_")
-    end
-
-    # Formats the *bytes* amount as nice string.
+    # Formats the *bytes* amount as nice string, like `-1.5 KiB`.
     def self.format_bytes(bytes : Int, explicit_sign = false) : String
       if bytes < 0
         prefix = "-"
@@ -93,12 +88,14 @@ module Bindgen
         prefix = "+"
       end
 
-      if bytes < 1024
-        "#{prefix}#{bytes} B"
-      elsif bytes < 1024 * 1024
-        "#{prefix}#{bytes / 1024} KiB"
+      amount = bytes.abs
+
+      if amount < 1024
+        "#{prefix}#{amount} B"
+      elsif amount < 1024 * 1024
+        "#{prefix}#{(amount / 1024).round(2)} KiB"
       else
-        "#{prefix}#{bytes / (1024 * 1024)} MiB"
+        "#{prefix}#{(amount / (1024 * 1024)).round(2)} MiB"
       end
     end
 

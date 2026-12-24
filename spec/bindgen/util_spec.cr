@@ -58,6 +58,21 @@ describe "Util" do
     end
   end
 
+  describe ".format_bytes" do
+    it "chooses the unit" do
+      Bindgen::Util.format_bytes(0).should eq("0 B")
+      Bindgen::Util.format_bytes(1023).should eq("1023 B")
+      Bindgen::Util.format_bytes(5000).should eq("4.88 KiB")
+      Bindgen::Util.format_bytes(3 * 1024 * 1024).should eq("3.0 MiB")
+    end
+
+    it "writes the sign" do
+      Bindgen::Util.format_bytes(1536, explicit_sign: true).should eq("+1.5 KiB")
+      Bindgen::Util.format_bytes(-5).should eq("-5 B")
+      Bindgen::Util.format_bytes(-1536).should eq("-1.5 KiB")
+    end
+  end
+
   describe ".template_instantiation?" do
     it "detects class template instantiations" do
       Bindgen::Util.template_instantiation?("Foo<int>").should be_true
