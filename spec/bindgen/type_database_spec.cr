@@ -74,6 +74,17 @@ describe Bindgen::TypeDatabase do
         db[parse("Aliaser")].crystal_type.should eq("aliased-thing")
       end
 
+      it "merges the rules of an aliased pointer with those of its base type" do
+        db.add("Pointee", crystal_type: "pointee")
+        db.add("Pointee *", binding_type: "Pointer")
+        db.add_alias("PointeeAlias", alias_for: "Pointee")
+
+        {"Pointee *", "PointeeAlias *"}.each do |name|
+          db[parse(name)].binding_type.should eq("Pointer")
+          db[parse(name)].crystal_type.should eq("pointee")
+        end
+      end
+
       it "finds recursive aliased type" do
         db.add_alias("Aliaserer", alias_for: "Aliaser")
         db[parse("Aliaserer")].crystal_type.should eq("aliased-thing")
