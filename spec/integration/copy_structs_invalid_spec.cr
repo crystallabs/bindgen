@@ -122,8 +122,7 @@ describe "copied structure validation" do
     code.should eq(1)
     errors.should contain("must be directly bound, but its type variadic_code is converted, " \
                           "as it isn't configured in `classes:` or `enums:` at Test::Taken.variadic_c(")
-    errors.should contain("must be directly bound, but it isn't an external `extern \"C\"` function " \
-                          "at Test::Taken.variadic_cpp(")
+    errors.should_not contain("variadic_cpp") # Left out, as it isn't a C function
   end
 
   it "reports each type which isn't configured once" do

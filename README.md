@@ -647,6 +647,9 @@ unless the type has rules.  So are those using a template instantiation which
 is neither configured nor a container, like `std::unique_ptr<Foo>`, also as
 element of a container, and a container whose elements can't be copied or which
 has an argument besides its elements, like `std::set<int, std::greater<int>>`.
+Variadic methods and functions are dropped unless they are `extern "C"`, which
+Crystal can bind directly, and so are those using a type without a counterpart
+in Crystal, like a pointer to a member, `int Foo::*`, or a `_Complex double`.
 
 ## `Functions`
 

@@ -15,6 +15,8 @@ module Bindgen
     # 7. Methods using types nested in a template instantiation
     # 8. Operators Crystal can't name, like `operator->`
     # 9. Methods using a template of an ignored type
+    # 10. Variadic C++ methods and functions, as only C ones can be bound directly
+    # 11. Methods using types without a name in Crystal, like `int Foo::*`
     class FilterMethods < Base
       include Graph::Visitor::MayDelete
       include TypeHelper
@@ -58,6 +60,13 @@ module Bindgen
         # Rule 8: Operators Crystal can't name, like `operator->`
         remove ||= !m.supported_operator?
 
+        # Rule 10: Variadic, but not `extern "C"`
+        remove ||= m.variadic? && !m.extern_c?
+
+        # Rule 11: Types without a name
+        remove ||= unnameable?(m.return_type)
+        remove ||= m.arguments.any? { |arg| unnameable?(arg) }
+
         # Rule 9: Templates of ignored types, like a `std::vector<Secret>`
         remove ||= template_of_ignored?(m.return_type)
         remove ||= m.arguments.any? { |arg| template_of_ignored?(arg) }
@@ -83,6 +92,17 @@ module Bindgen
         @db.try_or(type, false) do |config|
           config.ignore? || (config.anonymous? && config.cpp_type.nil?)
         end
+      end
+
+      # C++ types which can't be a type of Crystal: pointers to members, complex
+      # and atomic numbers, those of any number of bits, and vectors.
+      UNNAMEABLE_RX = /::\*|\b_(?:Complex|Atomic|BitInt)\b|\b__attribute__\b/
+
+      # Checks if *type* is one of these, without rules of its own.
+      private def unnameable?(type : Parser::Type) : Bool
+        return false if type.kind.function? || type.template
+
+        UNNAMEABLE_RX.matches?(type.base_name) && @db[type]?.nil?
       end
 
       # Checks if *type* is a template of an ignored type, at any depth.
