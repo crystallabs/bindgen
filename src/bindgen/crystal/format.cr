@@ -29,23 +29,33 @@ module Bindgen
         value = arg.default_value
         return if value.nil?
 
-        # The parser reports a `nullptr` default as `true`: a pointer
-        # argument of any type, like `bool *flag = nullptr`, defaults to nil.
-        stringified = arg.pointer > 0 && value == true ? "nil" : literal(arg.type_name, value)
+        stringified = arg.pointer > 0 ? pointer_default(arg, value) : literal(arg.type_name, value)
 
-        if stringified.nil? && value.is_a?(Number)
+        if stringified.nil? && arg.pointer == 0 && value.is_a?(Number)
           stringified = qualified_enum_name arg.type, enum_value(value)
         end
 
         " = #{stringified}" if stringified
       end
 
+      # The default of the pointer *arg*.  The parser reports a `nullptr` as
+      # `true`: a pointer of any type, like `bool *flag = nullptr`, defaults to
+      # `nil`.  A string literal is only a pointer to its bytes for `char *`.
+      private def pointer_default(arg, value) : String?
+        case value
+        when true   then "nil"
+        when String then "#{value.inspect}.to_unsafe" if arg.type_name == "UInt8" && arg.pointer == 1
+        end
+      end
+
       # Formats *arguments* as `name : type, ...`.  If *binding* is `true`,
       # treats this as argument for a `fun` declaration.
       def argument_list(arguments : Enumerable(Call::Argument), binding = false) : String
         # A block argument follows the optional arguments: `def f(x = 1, &)`.
+        # An argument whose default can't be expressed is required, and so are
+        # those before it.
         first_optional = arguments.rindex do |arg|
-          arg.default_value.nil? && !(arg.is_a?(Call::ProcArgument) && arg.block?)
+          argument_default(arg).nil? && !(arg.is_a?(Call::ProcArgument) && arg.block?)
         end || -1
 
         arguments.map_with_index do |arg, idx|
@@ -94,7 +104,21 @@ module Bindgen
           end
 
           "#{value}#{suffix}" # TODO: Literal thousand's grouping
+        elsif type_name.starts_with?("LibC::")
+          libc_number_literal(type_name, value)
         end
+      end
+
+      # Returns the *value* of a `LibC` type like `LibC::Long`, whose size
+      # depends on the platform, so it has no literal suffix.  The compiler gives
+      # a plain literal in the range of `Int32` the type it's used as.
+      private def libc_number_literal(type_name, value) : String
+        return value.to_s if type_name.in?("LibC::Float", "LibC::Double")
+
+        value = value.to_i64 if value.is_a?(Float)
+        return value.to_s if Int32::MIN <= value <= Int32::MAX
+
+        "#{type_name}.new(#{value}#{value.is_a?(UInt64) ? "_u64" : "_i64"})"
       end
 
       # The *value* as the `Int64` enumerators are stored as.  An unsigned value

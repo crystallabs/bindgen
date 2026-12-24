@@ -37,6 +37,27 @@ describe "the argument translation functionality" do
         check_default_arg("default_string", String, "Okay")
       end
 
+      it "copies defaults of types whose size depends on the platform" do
+        check_default_arg("default_long", LibC::Long, -5)
+        check_default_arg("default_size", LibC::SizeT, 12)
+
+        subject = Test::Defaults.new
+        subject.default_long.should eq(-5)
+        subject.default_size.should eq(12)
+        subject.default_large_size.should be_true
+      end
+
+      it "copies the defaults of several arguments" do
+        subject = Test::Defaults.new
+        subject.defaults_both.should eq(12)
+        subject.defaults_both(3).should eq(32)
+        subject.defaults_both(3, 4).should eq(34)
+      end
+
+      it "copies a string default of a char pointer" do
+        Test::Defaults.new.default_c_string.should eq('O'.ord)
+      end
+
       it "deduces nilability of pointer type defaulting to NULL" do
         check_default_arg("nilable", Test::Defaults?, nil)
       end

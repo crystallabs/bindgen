@@ -31,6 +31,16 @@ public:
     return str.length();
   }
 
+  // The size of these depends on the platform.
+  int defaultLong(long n = -5) { return static_cast<int>(n); }
+  int defaultSize(size_t n = 12) { return static_cast<int>(n); }
+  bool defaultLargeSize(size_t n = 0xffffffffffffffffu) { return n == static_cast<size_t>(-1); }
+
+  // A default behind another one.
+  int defaultsBoth(int a = 1, long b = 2) { return a * 10 + static_cast<int>(b); }
+
+  int defaultCString(const char *str = "Okay") { return str[0]; }
+
   Defaults *nilable(Defaults *defaults = nullptr) {
     return defaults;
   }
