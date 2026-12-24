@@ -493,8 +493,12 @@ module Bindgen
             elsif array
               is_ref = false
               ptr = 0
-              inner_result = from_wrapper(type.array_element, no_slice: true)
-              type_name = "Slice(#{typer.full(inner_result)})"
+              element = type.array_element
+              if rules.copy_structure? && element.pointer == 0 # The structures themselves
+                type_name = "Slice(#{typer.qualified(*typer.binding(element))})"
+              else
+                type_name = "Slice(#{typer.full(from_wrapper(element, no_slice: true))})"
+              end
             end
 
             if !array && !rules.builtin? && !is_constructor && !rules.converter && rules.to_crystal.no_op? && !in_lib && !rules.kind.enum?

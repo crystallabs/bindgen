@@ -3,6 +3,8 @@
 # Uses the default processor pipeline.
 
 classes:
+  Spot: Spot
+  Spots: Spots
   Pod: Pod
   Vec: Vec
   Segment: Segment
@@ -25,6 +27,7 @@ functions:
 
 types:
   Pod: { copy_structure: true }
+  Spot: { copy_structure: true }
   Coord: { copy_structure: true, pass_by: Value }
   CoordUser:
     nilable: { fill: [0] } # The pointer to the structure may be null

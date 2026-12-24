@@ -123,3 +123,15 @@ public:
   }
   int cellValue(Cell cell) { return cell.v; }
 };
+
+struct Spot {
+  int x, y;
+};
+
+struct Spots {
+  Spot all[2] = {{1, 2}, {3, 4}};
+
+  virtual ~Spots() { }
+  virtual const Spot &first() const { return all[0]; }
+  int callFirst() const { return first().x; }
+};

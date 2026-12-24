@@ -3,6 +3,12 @@ require "./spec_helper"
 describe "wrapper classes of copied structures" do
   it "works" do
     build_and_run("copy_wrapped") do
+      class CrystalSpots < Test::Spots
+        def first : Test::Spot
+          Test::Spot.new(x: 5, y: 6)
+        end
+      end
+
       class MyTransformer < Test::Transformer
         def triple(t, n)
           Test::Triple.new(a: t.a * n, b: t.b * n, c: t.c * n)
@@ -220,6 +226,15 @@ describe "wrapper classes of copied structures" do
           wide = subject.call_wide(Test::Wide.new(a: 1i64 << 40, b: 2, c: 3), 1)
           {wide.a, wide.b, wide.c}.should eq({4, 3, (1i64 << 40) + 1})
         end
+      end
+
+      it "supports an array of structures" do
+        Test::Spots.new.all.map(&.y).to_a.should eq([2, 4])
+      end
+
+      it "returns a reference to a structure from an override" do
+        Test::Spots.new.call_first.should eq(1)
+        CrystalSpots.new.call_first.should eq(5)
       end
     end
   end
