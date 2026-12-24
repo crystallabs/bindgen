@@ -89,6 +89,14 @@ static std::string overrideSpecifiers(const clang::CXXMethodDecl *method) {
 	return specifiers;
 }
 
+// Is *method* a copy constructor or `operator=` written by the compiler?
+static bool isDefaultedCopy(const clang::CXXMethodDecl *method) {
+	if (method->isUserProvided()) return false;
+
+	auto *ctor = llvm::dyn_cast<clang::CXXConstructorDecl>(method);
+	return ctor ? ctor->isCopyConstructor() : method->isCopyAssignmentOperator();
+}
+
 bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMethodDecl *method, bool isSignal) {
 	// For a destructor, only store if this type can be destructed.
 	if (llvm::isa<clang::CXXDestructorDecl>(method)) {
@@ -227,6 +235,129 @@ static bool isCopyAssignable(const clang::CXXRecordDecl *record, bool isBase = f
 	return true;
 }
 
+// Finds the classes which declare a copy constructor and an `operator=` that
+// don't compile: those with a container of the standard library whose elements
+// can't be copied, like a `std::vector<std::unique_ptr<T>>`, as a member at any
+// depth.  C++ notices only when they are used, `std::is_copy_constructible` is
+// true for such a class.
+class UncopyableElements {
+public:
+	// Do the copy constructor and the `operator=` of *record* fail to compile?
+	bool in(const clang::CXXRecordDecl *record) {
+		record = record->getDefinition();
+		if (!record || record->isDependentType() || record->isInvalidDecl()) return false;
+
+		// A class can contain a container of itself.
+		if (!m_visited.insert(record).second) return false;
+
+		clang::QualType element = memberType(record, "value_type");
+		if (!element.isNull() && !memberType(record, "allocator_type").isNull()) {
+			const clang::CXXRecordDecl *elementRecord = element->getAsCXXRecordDecl();
+			return elementRecord && !isCopyConstructible(elementRecord);
+		}
+
+		// The adaptors, like `std::queue`, copy the container they are made of.
+		clang::QualType container = memberType(record, "container_type");
+		if (!element.isNull() && !container.isNull())
+			return container->getAsCXXRecordDecl() && in(container->getAsCXXRecordDecl());
+
+		if (hasUserProvidedCopy(record)) return false;
+
+		for (const clang::CXXBaseSpecifier &base : record->bases()) {
+			const clang::CXXRecordDecl *baseRecord = base.getType()->getAsCXXRecordDecl();
+			if (baseRecord && in(baseRecord)) return true;
+		}
+
+		for (const clang::FieldDecl *field : record->fields()) {
+			clang::QualType type = record->getASTContext().getBaseElementType(field->getType());
+			const clang::CXXRecordDecl *fieldRecord = type->getAsCXXRecordDecl();
+			if (fieldRecord && in(fieldRecord)) return true;
+		}
+
+		return false;
+	}
+
+private:
+	// The type named by the `typedef` *name* of *record*, if there's one.
+	static clang::QualType memberType(const clang::CXXRecordDecl *record, llvm::StringRef name) {
+		clang::DeclarationName id(&record->getASTContext().Idents.get(name));
+		for (const clang::NamedDecl *decl : record->lookup(id)) {
+			if (auto *type = llvm::dyn_cast<clang::TypedefNameDecl>(decl)) return type->getUnderlyingType();
+		}
+
+		return clang::QualType();
+	}
+
+	static bool hasUserProvidedCopy(const clang::CXXRecordDecl *record) {
+		for (const clang::CXXConstructorDecl *ctor : record->ctors()) {
+			if (ctor->isCopyConstructor() && ctor->isUserProvided()) return true;
+		}
+
+		return false;
+	}
+
+	// Is *record* the instance of a class template which can only be moved?
+	static bool isMoveOnlyTemplate(const clang::CXXRecordDecl *record) {
+		auto *instance = llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(record);
+		if (!instance) return false;
+
+		const clang::CXXRecordDecl *pattern = instance->getSpecializedTemplate()->getTemplatedDecl()->getDefinition();
+		if (!pattern) return false;
+
+		bool declared = false;
+		for (const clang::CXXConstructorDecl *ctor : pattern->ctors()) {
+			if (!ctor->isCopyConstructor()) continue;
+			declared = true;
+			if (!ctor->isDeleted()) return false;
+		}
+
+		return declared || pattern->hasUserDeclaredMoveConstructor() || pattern->hasUserDeclaredMoveAssignment();
+	}
+
+	// Can an instance of *record* be constructed as copy of another one?  Told
+	// from the declarations, see `isCopyAssignable`.
+	bool isCopyConstructible(const clang::CXXRecordDecl *record, bool isBase = false) {
+		// A `std::vector<std::unique_ptr<T>>` instantiates the element on use.
+		if (!record->hasDefinition()) return !isMoveOnlyTemplate(record);
+
+		record = record->getDefinition();
+		if (record->isDependentType() || record->isInvalidDecl()) return true;
+
+		bool declared = false;
+		for (const clang::CXXConstructorDecl *ctor : record->ctors()) {
+			if (!ctor->isCopyConstructor()) continue;
+			declared = true;
+			if (ctor->isDeleted()) continue;
+			if (ctor->getAccess() == clang::AS_public || (isBase && ctor->getAccess() == clang::AS_protected))
+				return !in(record);
+		}
+
+		if (declared) return false;
+
+		// The implicit copy constructor is deleted in these cases.
+		if (record->hasUserDeclaredMoveConstructor() || record->hasUserDeclaredMoveAssignment()) return false;
+
+		for (const clang::CXXBaseSpecifier &base : record->bases()) {
+			const clang::CXXRecordDecl *baseRecord = base.getType()->getAsCXXRecordDecl();
+			if (baseRecord && !isCopyConstructible(baseRecord, true)) return false;
+		}
+
+		for (const clang::FieldDecl *field : record->fields()) {
+			if (field->getType()->isRValueReferenceType()) return false;
+
+			clang::QualType type = record->getASTContext().getBaseElementType(field->getType());
+			const clang::CXXRecordDecl *fieldRecord = type->getAsCXXRecordDecl();
+			if (!fieldRecord) continue;
+			if (!isCopyConstructible(fieldRecord)) return false;
+			if (record->isUnion() && !fieldRecord->hasTrivialCopyConstructor()) return false;
+		}
+
+		return !in(record);
+	}
+
+	llvm::SmallPtrSet<const clang::CXXRecordDecl *, 8> m_visited;
+};
+
 bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *record) {
 	const auto *typeInfoResult = m_document.findTypeInfoResult(klass.name);
 
@@ -238,6 +369,10 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 	klass.hasCopyConstructor = record->hasCopyConstructorWithConstParam() &&
 		(record->isAbstract() || !(typeInfoResult && !typeInfoResult->isCopyConstructible));
 	klass.isCopyAssignable = isCopyAssignable(record);
+
+	bool hasUncopyableElements = UncopyableElements().in(record);
+	if (hasUncopyableElements) klass.hasCopyConstructor = klass.isCopyAssignable = false;
+
 	klass.hasUserDeclaredConstructor = record->hasUserDeclaredConstructor();
 	klass.isAbstract = record->isAbstract();
 	klass.isFinal = record->isEffectivelyFinal();
@@ -271,6 +406,8 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 
 	for (clang::Decl *decl : record->decls()) {
 		if (clang::CXXMethodDecl *method = llvm::dyn_cast<clang::CXXMethodDecl>(decl)) {
+			if (hasUncopyableElements && isDefaultedCopy(method)) continue;
+
 			Method m;
 			if (runOnMethod(m, klass, method, isSignal)) {
 				klass.methods.push_back(m);

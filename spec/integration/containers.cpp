@@ -368,6 +368,42 @@ public:
   std::vector<MoveOnly *> supported() { return { nullptr }; }
 };
 
+// Their copy constructor and `operator=` are declared, but don't compile.
+class Owner {
+public:
+  int count() { return labels.size(); }
+
+private:
+  std::vector<std::unique_ptr<Label>> labels;
+};
+
+struct OwnerOfMap {
+  std::map<int, std::unique_ptr<Label>> labels;
+};
+
+class IndirectOwner {
+public:
+  IndirectOwner() { }
+  IndirectOwner(const IndirectOwner &) = default;
+  IndirectOwner &operator=(const IndirectOwner &) = default;
+  int count() { return owner.labels.size(); }
+
+private:
+  OwnerOfMap owner;
+};
+
+// This one can be copied, also if it contains itself.
+class Family {
+public:
+  Family() { }
+  void add(const Family &child) { children.push_back(child); }
+  int count() { return children.size(); }
+
+private:
+  std::vector<Family> children;
+  std::vector<std::shared_ptr<Label>> labels;
+};
+
 std::optional<Point> Containers::maybePoint(bool some) {
   if (some) return Point{ 3, 4 };
   return std::nullopt;

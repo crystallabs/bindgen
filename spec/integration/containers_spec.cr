@@ -232,6 +232,19 @@ describe "container instantiation feature" do
         end
       end
 
+      context "class with a container whose elements can't be copied" do
+        it "is wrapped without its copy constructor" do
+          Test::Owner.new.count.should eq(0)
+          Test::IndirectOwner.new.count.should eq(0)
+        end
+
+        it "is copied if they can" do
+          family = Test::Family.new
+          family.add(Test::Family.new)
+          Test::Family.new(family).count.should eq(1)
+        end
+      end
+
       context "associative container" do
         it "works with auto instantiated container (result)" do
           names = Test::Containers.new.number_names

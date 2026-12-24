@@ -21,6 +21,9 @@ classes:
   ContainerPointers: ContainerPointers
   MoveOnly: MoveOnly
   UnsupportedContainers: UnsupportedContainers
+  Owner: Owner
+  IndirectOwner: IndirectOwner
+  Family: Family
 
 containers:
   - class: std::vector
