@@ -201,6 +201,34 @@ module Bindgen
         )
       end
 
+      # Reimplementation: Returns a copy of the mapping or sequence *anchor*.
+      # `<<+` may merge into one of them, which must not change the other one.
+      def get_anchor(anchor)
+        node = super
+        value = node.value
+        value.is_a?(YAML::Nodes::Mapping | YAML::Nodes::Sequence) ? copy_node(value) : node
+      end
+
+      # Copies *node* with all nodes in it, but without their anchors.
+      private def copy_node(node : YAML::Nodes::Node) : YAML::Nodes::Node
+        case node
+        when YAML::Nodes::Mapping  then copy_nodes(node, YAML::Nodes::Mapping.new)
+        when YAML::Nodes::Sequence then copy_nodes(node, YAML::Nodes::Sequence.new)
+        else                            node
+        end
+      end
+
+      # Copies the content of *source* to the empty node *target*.
+      private def copy_nodes(source, target)
+        target.tag = source.tag
+        target.style = source.style
+        target.start_line, target.start_column = source.start_line, source.start_column
+        target.end_line, target.end_column = source.end_line, source.end_column
+        source.nodes.each { |node| target << copy_node(node) }
+
+        target
+      end
+
       # Reimplementation: Add support for `<<: file/path.yml` while retaining
       # support for `<<: *ALIAS`.
       protected def parse_mapping

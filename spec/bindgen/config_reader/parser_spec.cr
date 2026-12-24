@@ -340,6 +340,21 @@ describe Bindgen::ConfigReader::Parser do
           YAML
       end
 
+      it "doesn't change other mappings and sequences sharing an anchor" do
+        files["./deep-anchor"] = "{ one: { a: [ 2 ], c: [ 3 ] }, three: { a: [ 4 ] } }"
+
+        parse(<<-YAML, Hash(String, Hash(String, Array(Int32)))).should eq({
+          one: &shared { a: &list [ 1 ], b: *list }
+          two: *shared
+          three: { <<: *shared }
+          <<+: deep-anchor
+          YAML
+          "one"   => {"a" => [1, 2], "b" => [1], "c" => [3]},
+          "two"   => {"a" => [1], "b" => [1]},
+          "three" => {"a" => [1, 4], "b" => [1]},
+        })
+      end
+
       it "fails for an alias" do
         expect_raises(Bindgen::ConfigReader::Parser::Error, /needs the name of a file/) do
           parse(<<-YAML, Hash(String, String))
