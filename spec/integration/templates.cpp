@@ -109,3 +109,26 @@ struct Reader {
   FloatPair pair() const { FloatPair p; p.set(0, 1.5f); p.set(1, 2.5f); return p; }
   Array<float, 2> spelledOut() const { return pair(); }
 };
+
+// The members of an instantiation: a class, and another instantiation.
+template <typename T>
+struct Outer {
+  struct Inner {
+    int id() const { return 5; }
+  };
+
+  template <typename U>
+  struct Pair {
+    int id() const { return 6; }
+  };
+
+  int id() const { return 4; }
+  int outerOnly() const { return 1; }
+  Inner inner() const { return Inner(); }
+  Pair<float> pair() const { return Pair<float>(); }
+};
+
+struct OuterUser {
+  int take(const Outer<int>::Inner &inner) const { return inner.id(); }
+  int takePair(const Outer<int>::Pair<float> &pair) const { return pair.id(); }
+};

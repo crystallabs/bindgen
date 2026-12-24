@@ -322,6 +322,32 @@ describe Bindgen::Parser::Type do
       template.try(&.arguments[0]).should eq(parse("const Container<int> &"))
     end
 
+    it "recognizes the member of an instantiation `Container<int>::Item`" do
+      type = parse("const Container<int>::Item &")
+      type.const?.should be_true
+      type.reference?.should be_true
+      type.base_name.should eq("Container<int>::Item")
+      type.full_name.should eq("const Container<int>::Item &")
+      type.template.should be_nil # Like the clang tool reports it
+    end
+
+    it "recognizes a template member of an instantiation" do
+      type = parse("Container<Item<int>>::Pair<Item<bool>, char> *")
+      type.base_name.should eq("Container<Item<int>>::Pair<Item<bool>, char>")
+      type.pointer.should eq(1)
+      template = type.template
+      template.should_not be_nil
+      template.try(&.base_name).should eq("Container<Item<int> >::Pair")
+      template.try(&.full_name).should eq("Container<Item<int> >::Pair<Item<bool>, char>")
+      template.try(&.arguments).should eq([parse("Item<bool>"), parse("char")])
+    end
+
+    it "recognizes the member of an instantiation as argument" do
+      type = parse("List<Container<int>::Item, bool>")
+      type.template.try(&.base_name).should eq("List")
+      type.template.try(&.arguments).should eq([parse("Container<int>::Item"), parse("bool")])
+    end
+
     it "recognizes non-type arguments in `Container<int,-4>`" do
       type = parse("Container<int,-4>")
       type.base_name.should eq("Container<int,-4>")

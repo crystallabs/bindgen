@@ -9,8 +9,10 @@ module Bindgen
         OPEN_RX = /</
 
         # Regex that matches the closing of a template argument list, including
-        # an optional suffix that forms part of the preceding template type.
-        CLOSE_RX = />([^,>]*)/
+        # an optional suffix that forms part of the preceding template type:
+        # its indirections, or the member it names, like `::Bar` in
+        # `Foo<int>::Bar`, which may be a template itself.
+        CLOSE_RX = />([^,<>]*)/
 
         # Regex matching everything that does not delimit a template argument
         # list.
@@ -76,14 +78,11 @@ module Bindgen
 
           # Is it a template?
           if template
-            # Adjust template name to remove `const` etc.
-            template = Template.new(
-              base_name: name.match(OPEN_RX).try(&.pre_match) || name,
-              full_name: name,
-              arguments: template.arguments,
-            )
+            template = rename_template(template, name)
           elsif name =~ OPEN_RX || name =~ CLOSE_RX
-            template = parse_template(name.strip)
+            parsed = parse_template(name)
+            template = parsed.template
+            name = parsed.base_name if template.nil?
           end
 
           typer = Cpp::Typename.new
@@ -117,6 +116,36 @@ module Bindgen
           end
         end
 
+        # Adjusts the name of *template* to *name*, without `const` etc.
+        # Returns `nil` for a member of an instantiation, like `Foo<int>::Bar`:
+        # Like the clang tool reports it, it's no template type.
+        private def rename_template(template : Template, name : String) : Template?
+          return unless name.ends_with?('>')
+
+          Template.new(
+            base_name: remove_argument_list(name),
+            full_name: name,
+            arguments: template.arguments,
+          )
+        end
+
+        # Removes the template argument list the instantiation *name* ends with:
+        # `Foo<int>::Bar<char>` is `Foo<int>::Bar`.
+        private def remove_argument_list(name : String) : String
+          depth = 0
+
+          (name.bytesize - 1).downto(0) do |index|
+            case name.byte_at(index)
+            when '>'.ord then depth += 1
+            when '<'.ord then depth -= 1
+            end
+
+            return name.byte_slice(0, index) if depth == 0
+          end
+
+          raise "Extra closing bracket"
+        end
+
         # Tree structure of a template.
         alias TemplateTree = Type | Array(TemplateTree)
 
@@ -126,7 +155,7 @@ module Bindgen
         # Parses a C++ template.  Recursively parses all types within.
         # *type_name* is expected to be a plain type (without `const`, pointers,
         # or references).
-        private def parse_template(type_name) : Template?
+        private def parse_template(type_name) : Type
           typer = Cpp::Typename.new
           scanner = StringScanner.new(type_name)
           top = [] of TemplateTree
@@ -168,7 +197,7 @@ module Bindgen
           raise "Extra opening bracket" unless stack.size == 1
           raise "Multiple top-level types" unless top.size == 1
 
-          top.first.as(Type).template
+          top.first.as(Type)
         end
       end
     end

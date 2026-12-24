@@ -115,6 +115,21 @@ describe "class template instantiations" do
         end
       end
 
+      context "member of an instantiation" do
+        it "is told from the instantiation" do
+          outer = Test::OuterInt.new
+          outer.id.should eq(4)
+          outer.inner.should be_a(Test::OuterInner)
+          outer.inner.id.should eq(5)
+          outer.pair.should be_a(Test::OuterPair)
+          outer.pair.id.should eq(6)
+          {{ Test::OuterInner.methods.map(&.name.stringify) }}.should_not contain("outer_only")
+
+          Test::OuterUser.new.take(outer.inner).should eq(5)
+          Test::OuterUser.new.take_pair(outer.pair).should eq(6)
+        end
+      end
+
       context "inheritance" do
         it "inherits from an instantiation" do
           counter = Test::Counter.new

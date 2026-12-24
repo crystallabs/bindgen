@@ -13,3 +13,7 @@ classes:
   Reader: Reader
   FloatPair: FloatPair
   "Reader::Result<int>": IntResult
+  "Outer<int>": OuterInt
+  "Outer<int>::Inner": OuterInner
+  "Outer<int>::Pair<float>": OuterPair
+  OuterUser: OuterUser

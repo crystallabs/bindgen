@@ -176,15 +176,23 @@ void BindgenASTConsumer::gatherTypeInfo(clang::ASTContext &ctx) {
 }
 
 // The template arguments written in the instantiation *name*, like `int` and
-// `std::string` of `Map<int, std::string>`.
+// `std::string` of `Map<int, std::string>`, or `char` of `List<int>::Pair<char>`.
 static std::vector<std::string> writtenTemplateArguments(const std::string &name) {
 	std::vector<std::string> arguments;
-	size_t open = name.find('<');
 	size_t close = name.rfind('>');
-	if (open == std::string::npos || close == std::string::npos || close < open) return arguments;
+	if (close == std::string::npos) return arguments;
+
+	// Find the opening bracket of the last argument list.
+	size_t open = close;
+	int depth = 1;
+	while (depth > 0 && open > 0) {
+		open--;
+		if (name[open] == '>') depth++;
+		if (name[open] == '<') depth--;
+	}
+	if (depth > 0) return arguments;
 
 	std::string current;
-	int depth = 0;
 
 	for (size_t i = open + 1; i < close; i++) {
 		char c = name[i];
@@ -247,9 +255,12 @@ std::vector<std::pair<size_t, const clang::CXXRecordDecl *>> BindgenASTConsumer:
 		// `BindgenInstantiation` made the record complete, unless it's invalid.
 		// A plain class, which isn't a template specialization, is matched by
 		// its name instead; a typedef of a specialization, like `QMatrix3x3`
-		// for `QGenericMatrix<3, 3, float>`, is found here only.
+		// for `QGenericMatrix<3, 3, float>`, is found here only.  So is a class
+		// nested in a specialization, like `List<int>::Node`.
 		const clang::CXXRecordDecl *record = args[1].getAsType()->getAsCXXRecordDecl();
-		if (!record || !llvm::isa<clang::ClassTemplateSpecializationDecl>(record)) continue;
+		if (!record) continue;
+		if (!llvm::isa<clang::ClassTemplateSpecializationDecl>(record) &&
+				!RecordMatchHandler::isInstantiation(ClassList[index])) continue;
 
 		if (record->getDefinition() && !record->isInvalidDecl()) {
 			TypeHelper::registerTypeName(TypeHelper::recordType(record), ClassList[index]);

@@ -95,6 +95,17 @@ describe Bindgen::TypeDatabase do
     end
   end
 
+  describe "members of instantiations" do
+    it "aren't found as the instantiation" do
+      db.add("Outer<int>", crystal_type: "outer")
+      db.add("Outer<int>::Inner", crystal_type: "inner")
+
+      db["Outer<int>"].crystal_type.should eq("outer")
+      db["Outer<int>::Inner"].crystal_type.should eq("inner")
+      db["Outer<int>::Other"]?.should be_nil
+    end
+  end
+
   describe "#[]" do
     it "raises if type name not found" do
       expect_raises(KeyError) do
