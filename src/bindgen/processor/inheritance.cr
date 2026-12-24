@@ -474,7 +474,7 @@ module Bindgen
           # Ask the type database for the graph node.  The `Graph::Builder` set
           # these initially for us.
           node = @db[base.name]?.try(&.graph_node).as?(Graph::Class)
-          nodes << node if node
+          nodes << node if node && wrapper_generated?(node)
         end
 
         nodes

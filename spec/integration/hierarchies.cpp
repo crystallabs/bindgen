@@ -111,6 +111,23 @@ struct NestingClass {
   struct Preset { int value = 4; };
 };
 
+struct NotGenerated {
+  virtual ~NotGenerated() { }
+  virtual int virt() { return 1; }
+};
+
+struct OfNotGenerated : NotGenerated {
+  int own() { return 3; }
+};
+
+template <typename T> struct VirtualTemplate {
+  virtual ~VirtualTemplate() { }
+  virtual T twice(T value) { return value + value; }
+  T callTwice(T value) { return twice(value); }
+};
+
+struct OfTemplate : VirtualTemplate<int> { };
+
 struct CopiedPoint { int x; int y; };
 
 struct PointReader {

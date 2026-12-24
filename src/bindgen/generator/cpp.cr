@@ -66,8 +66,8 @@ module Bindgen
         indented do
           if structure.tag?(Graph::Struct::INHERIT_CONSTRUCTORS_TAG)
             base = base_class_of(structure)
-            ctor = Graph::Path.from(base).last_part
-            puts "using #{base}::#{ctor};" # C++11
+            ctor = Graph::Path.from(base).last_part.sub(/<.*>\z/m, "") # Of `Foo<int>`
+            puts "using #{base}::#{ctor};"                             # C++11
           end
 
           if structure.tag?(Graph::Struct::COPY_BASE_CONSTRUCTOR_TAG)

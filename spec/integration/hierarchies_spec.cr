@@ -15,6 +15,12 @@ describe "a configuration of class hierarchies" do
         end
       end
 
+      class TemplateOverride < Test::IntTemplate
+        def twice(value : Int32) : Int32
+          super + 1
+        end
+      end
+
       class ReaderOverride < Test::PointReader
         def reference(point : Test::CopiedPoint) : Int32
           point.y
@@ -82,6 +88,16 @@ describe "a configuration of class hierarchies" do
       it "constructs nested classes" do
         Test::NestingClass::Pair.new(x: 1, y: 2).y.should eq(2)
         Test::NestingClass::Preset.new.value.should eq(4)
+      end
+
+      it "wraps a class whose base isn't" do
+        Test::OfNotGenerated.new.own.should eq(3)
+        {{ Test.has_constant?("NotGenerated") }}.should be_false
+      end
+
+      it "overrides the methods of a template instance" do
+        Test::OfTemplate.new.call_twice(4).should eq(8)
+        TemplateOverride.new.call_twice(4).should eq(9)
       end
 
       it "passes copied structures by reference to an override" do

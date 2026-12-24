@@ -30,10 +30,15 @@ classes:
   NestingClass: NestingClass
   NestingClass::Pair: NestingClass::Pair
   NestingClass::Preset: NestingClass::Preset
+  NotGenerated: NotGenerated
+  OfNotGenerated: OfNotGenerated
+  "VirtualTemplate<int>": IntTemplate
+  OfTemplate: OfTemplate
   CopiedPoint: CopiedPoint
   PointReader: PointReader
 
 types:
   SendSecond:
     rename: { send: transmit }
+  NotGenerated: { generate_wrapper: false }
   CopiedPoint: { copy_structure: true }
