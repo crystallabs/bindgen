@@ -20,26 +20,17 @@ module Bindgen
       # Returns the list of sorted candidates, from the best candidate first
       # down to worse candidates.
       def sorted_candidates : Array({String, String})
-        list = sort_candidates
+        # Sorted by version, the lowest first.  Both sorts are stable: Of equal
+        # versions, the one tried first is the best.
+        list = @candidates.sort! { |a, b| compare_versions(a.first, b.first) }
+        return list if @config.prefer.lowest?
 
-        if @config.prefer.lowest?
-          list
-        else
-          list.reverse
-        end
+        list.sort { |a, b| compare_versions(b.first, a.first) }
       end
 
       # Returns the best checked candidate
       def best_candidate : String?
-        sort_candidates
-
-        tuple = if @config.prefer.lowest?
-                  @candidates.first?
-                else
-                  @candidates.last?
-                end
-
-        tuple.last if tuple # Unpack the path if we found anything.
+        sorted_candidates.first?.try(&.last)
       end
 
       # Returns the version of *path*: the capture of the configured regex on
@@ -68,11 +59,7 @@ module Bindgen
         true
       end
 
-      # Sorts the candidates by version, the lowest first: `9.0` before `10.0`.
-      private def sort_candidates : Candidates
-        @candidates.sort! { |a, b| compare_versions(a.first, b.first) }
-      end
-
+      # Compares by number: `9.0` is lower than `10.0`.
       private def compare_versions(a : String, b : String) : Int32
         return 0 if a == b
         return -1 if a == LOWEST_POSSIBLE || b == HIGHEST_POSSIBLE

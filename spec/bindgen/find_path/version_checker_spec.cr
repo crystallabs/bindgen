@@ -67,6 +67,18 @@ describe Bindgen::FindPath::VersionChecker do
       subject.best_candidate.should eq("tool-1.0")
     end
 
+    it "prefers the first one of equal versions" do
+      {"highest", "lowest"}.each do |prefer|
+        config = Bindgen::FindPath::VersionCheck.from_yaml("prefer: #{prefer}")
+        checker = Bindgen::FindPath::VersionChecker.new(config)
+        checker.check("first-1.0")
+        checker.check("second-1.0")
+
+        checker.best_candidate.should eq("first-1.0")
+        checker.sorted_candidates.map(&.last).should eq(%w[first-1.0 second-1.0])
+      end
+    end
+
     it "compares versions by number" do
       {highest: "tool-10.0", lowest: "tool-9.0"}.each do |prefer, expected|
         config = Bindgen::FindPath::VersionCheck.from_yaml("prefer: #{prefer}")
