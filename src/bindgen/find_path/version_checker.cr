@@ -120,7 +120,7 @@ module Bindgen
 
       # Matches *regex* on *string*, and returns the first capture group if any.
       private def capture_match(regex, string)
-        if match = regex.match(string)
+        if match = regex.match(string.scrub)
           match[1]?
         end
       end

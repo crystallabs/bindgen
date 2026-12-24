@@ -74,7 +74,7 @@ module Bindgen
       # matching.
       private def regex_capture(rx : String, data : String) : String?
         regex = Regex.new(rx, FindPath::MULTILINE_OPTION)
-        match = regex.match(data)
+        match = regex.match(data.scrub)
 
         if match
           found = match[1]? || match[0]

@@ -27,7 +27,7 @@ module Bindgen
         contains = @config.contains
         return true if contains.nil?
 
-        data = File.read(full_path)
+        data = File.read(full_path).scrub # Headers may be in another encoding
         if @config.regex
           regex = Regex.new(contains, FindPath::MULTILINE_OPTION)
           regex.match(data) != nil

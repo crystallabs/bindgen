@@ -13,6 +13,15 @@ private def run_check(is_file, yaml)
 end
 
 describe Bindgen::FindPath::PathChecker do
+  it "matches a regular expression on a file which isn't UTF-8" do
+    file = File.tempfile("bindgen-spec", &.write("// Caf\xE9\n#define VERSION 3\n".to_slice))
+
+    config = Bindgen::FindPath::PathCheck.from_yaml(%q({ path: ".", kind: File, contains: "VERSION \\d", regex: true }))
+    Bindgen::FindPath::PathChecker.new(config, is_file: true).check(file.path).should be_true
+  ensure
+    file.try(&.delete)
+  end
+
   context "is_file: true" do
     context "contains: String, regex: false" do
       it "checks that the file contains the string" do
