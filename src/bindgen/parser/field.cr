@@ -40,6 +40,12 @@ module Bindgen
 
       delegate public?, private?, protected?, to: @access
 
+      # Is this field a constant pointer, like `int *const`?  `#const?` tells if
+      # the type it points to is constant.
+      def const_pointer? : Bool
+        @full_name.matches?(/\*\s*const$/)
+      end
+
       # Suitable name for Crystal code
       def crystal_name : String
         @name.underscore

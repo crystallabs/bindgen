@@ -198,6 +198,11 @@ describe "C++ instance properties" do
           methods.includes?("y_priv=").should be_false
         end
 
+        it "is ignored for constant pointer members" do
+          Test::Props.new(5, 8).position_const_ptr.x.should eq(12)
+          {{ Test::Props.has_method?("position_const_ptr=") }}.should be_false
+        end
+
         it "supports pointer members" do
           props = Test::Props.new(5, 8)
           props.position_ptr = Test::Point.new(60, 61)

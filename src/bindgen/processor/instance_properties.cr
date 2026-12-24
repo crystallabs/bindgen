@@ -57,7 +57,7 @@ module Bindgen
           else
             # Methods win over property methods with the same Crystal name.
             add_getter(klass, access, field_type, field, static, method_name) unless taken.includes?({method_name, 0})
-            unless field.const? || field.c_array? || taken.includes?({method_name + "=", 1})
+            unless field.const? || field.const_pointer? || field.c_array? || taken.includes?({method_name + "=", 1})
               add_setter(klass, access, field_type, field, static, method_name)
             end
           end

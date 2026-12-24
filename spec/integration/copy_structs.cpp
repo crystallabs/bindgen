@@ -184,6 +184,7 @@ public:
   unsigned bits : 3;
   Point *position_ptr = new Point(12, 34);
   Point position_val {13, 35};
+  Point *const position_const_ptr = position_ptr;
 
   int v[4] = { };
   bool flags[2] = { false, true };
