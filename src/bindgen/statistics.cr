@@ -78,7 +78,7 @@ module Bindgen
     # Returns the maximum length of all names recursively.  Used to justify the
     # output table correctly.
     protected def max_name_length(depth)
-      @stages.max_of do |name, timing|
+      longest = @stages.max_of? do |name, timing|
         name_size = depth * DEPTH_MULTIPLIER + name.size
         child_size = 0
 
@@ -88,6 +88,8 @@ module Bindgen
 
         {name_size, child_size}.max
       end
+
+      longest || 0
     end
 
     # Generates the table header
@@ -115,7 +117,7 @@ module Bindgen
 
       @stages.each do |name, timing|
         duration = timing.duration
-        percent = ((duration / total) * 100).to_i
+        percent = total.zero? ? 0 : ((duration / total) * 100).to_i
         child = timing.child
         heap_size_change = timing.heap_size_change
         heap_size_change = child.heap_size_change if child
