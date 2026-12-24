@@ -6,13 +6,16 @@ class OperatorMatchHandler;
 class EnumMatchHandler;
 class FunctionMatchHandler;
 
-class BindgenASTConsumer : public clang::ASTConsumer {
+class BindgenASTConsumer : public clang::SemaConsumer {
 public:
 	BindgenASTConsumer(Document &doc);
 
 	~BindgenASTConsumer() override;
 
 	void HandleTranslationUnit(clang::ASTContext &ctx) override;
+
+	void InitializeSema(clang::Sema &sema) override;
+	void ForgetSema() override;
 
 private:
 	clang::ast_matchers::MatchFinder makeBasicMatchFinder();

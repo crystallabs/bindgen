@@ -8,6 +8,7 @@ namespace clang {
 	class ASTContext;
 	class ParmVarDecl;
 	class CXXRecordDecl;
+	class Sema;
 };
 
 namespace TypeHelper {
@@ -56,6 +57,14 @@ namespace TypeHelper {
 	// markers.  Returns the one of the template pattern for a declaration
 	// instantiated from a template.  Empty if there's none.
 	std::string docComment(const clang::Decl *decl);
+
+	// The semantic analysis of the parsed code, for `isCallable`.
+	void setSema(clang::Sema *sema);
+
+	// Can the generated code call *func*?  Not if it's deleted, `consteval` or
+	// unavailable, or its `requires` clause isn't satisfied, like that of a
+	// method in an instantiation of its class template.
+	bool isCallable(const clang::FunctionDecl *func);
 };
 
 #endif // RECORD_MATCH_HANDLER_HPP

@@ -16,7 +16,7 @@ void OperatorMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResu
 	if (op->isTemplated() || op->isFunctionTemplateSpecialization()) return;
 	if (op->getReturnType()->isDependentType()) return;
 	if (op != TypeHelper::mainDeclaration(op)) return;
-	if (op->isDeleted() || op->isConsteval() || op->hasAttr<clang::UnavailableAttr>()) return;
+	if (!TypeHelper::isCallable(op)) return;
 	if (op->getParamDecl(0)->getType()->isRValueReferenceType()) return; // As in `runOnMethod`
 	for (const clang::ParmVarDecl *param : op->parameters()) {
 		if (param->getType()->isDependentType()) return;

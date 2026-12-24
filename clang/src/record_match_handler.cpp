@@ -131,14 +131,16 @@ static bool isDefaultedCopy(const clang::CXXMethodDecl *method) {
 bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMethodDecl *method, bool isSignal) {
 	// For a destructor, only store if this type can be destructed.
 	if (llvm::isa<clang::CXXDestructorDecl>(method)) {
+		// There may be more than one in C++20, chosen by their `requires` clauses
+		const clang::CXXDestructorDecl *used = method->getParent()->getDestructor();
+		if (used && used->getCanonicalDecl() != method->getCanonicalDecl()) return false;
+
 		klass.isDestructible = !method->isDeleted() && method->getAccess() != clang::AS_private;
 		return false;
 	}
 
 	// An rvalue-qualified method can't be called on a wrapped object.
-	if (method->isDeleted() || method->isConsteval() || method->hasAttr<clang::UnavailableAttr>() ||
-			isRvalueMethod(method))
-		return false;
+	if (!TypeHelper::isCallable(method) || isRvalueMethod(method)) return false;
 
 	m.className = TypeHelper::recordName(method->getParent());
 	m.isConst = isConstMethod(method);

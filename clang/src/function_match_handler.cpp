@@ -38,7 +38,7 @@ void FunctionMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResu
 	// concrete signature, and a deleted function can't be called.
 	if (llvm::isa<clang::CXXMethodDecl>(func)) return;
 	if (func->isTemplated() || func->getTemplatedKind() != clang::FunctionDecl::TK_NonTemplate) return;
-	if (func->isDeleted() || func->isConsteval() || func->hasAttr<clang::UnavailableAttr>()) return;
+	if (!TypeHelper::isCallable(func)) return;
 
 	// Operators are wrapped as methods, and an anonymous namespace has no name.
 	if (func->isOverloadedOperator() || func->getLiteralIdentifier() || func->isInAnonymousNamespace()) return;

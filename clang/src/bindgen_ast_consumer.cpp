@@ -101,6 +101,9 @@ BindgenASTConsumer::BindgenASTConsumer(Document &doc)
 BindgenASTConsumer::~BindgenASTConsumer() {
 }
 
+void BindgenASTConsumer::InitializeSema(clang::Sema &sema) { TypeHelper::setSema(&sema); }
+void BindgenASTConsumer::ForgetSema() { TypeHelper::setSema(nullptr); }
+
 clang::ast_matchers::MatchFinder BindgenASTConsumer::makeBasicMatchFinder() {
 	using namespace clang::ast_matchers;
 

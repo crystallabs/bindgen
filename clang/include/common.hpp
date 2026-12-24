@@ -10,6 +10,7 @@
 #include "clang/Tooling/Tooling.h"
 #include "clang/AST/ASTContext.h"
 #include "clang/Basic/Version.h"
+#include "clang/Sema/SemaConsumer.h"
 #include "clang/AST/APValue.h"
 #include "clang/AST/AST.h"
 #include <iostream>

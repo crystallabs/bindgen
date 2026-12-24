@@ -2,6 +2,7 @@
 
 #include "clang/AST/QualTypeNames.h"
 #include "clang/Basic/Version.h"
+#include "clang/Sema/Sema.h"
 #include "clang/AST/Type.h"
 #include "clang/AST/Decl.h"
 #include "clang/AST/DeclTemplate.h"
@@ -812,6 +813,19 @@ static const clang::Decl *templatePattern(const clang::Decl *decl) {
 	}
 
 	return decl;
+}
+
+static clang::Sema *currentSema = nullptr;
+
+void TypeHelper::setSema(clang::Sema *sema) { currentSema = sema; }
+
+bool TypeHelper::isCallable(const clang::FunctionDecl *func) {
+	if (func->isDeleted() || func->isConsteval() || func->hasAttr<clang::UnavailableAttr>()) return false;
+	if (!func->getTrailingRequiresClause() || func->isDependentContext() || !currentSema) return true;
+
+	// `true` is returned for an error, which is reported already
+	clang::ConstraintSatisfaction satisfaction;
+	return !currentSema->CheckFunctionConstraints(func, satisfaction) && satisfaction.IsSatisfied;
 }
 
 std::string TypeHelper::docComment(const clang::Decl *decl) {

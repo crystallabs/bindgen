@@ -530,6 +530,34 @@ describe "clang tool classes feature" do
     )
   end
 
+  it "skips methods whose requires clause isn't satisfied" do
+    clang_tool(
+      <<-CPP,
+        #include #{PARSER_HELPER.inspect}
+        template <typename T, typename U> constexpr bool same = false;
+        template <typename T> constexpr bool same<T, T> = true;
+        template <typename T> struct Box {
+          Box(int) requires same<T, int>;
+          Box(bool) requires (!same<T, int>);
+          T always();
+          T twice() requires same<T, int>;
+          T never() requires same<T, bool>;
+          ~Box() requires same<T, int>;
+          ~Box() = delete;
+        };
+        template struct BindgenInstantiation<0, Box<int>>;
+        CPP
+      "-c 'Box<int>'",
+      flags: "-std=c++20",
+      "classes.Box<int>.isDestructible": true,
+      "classes.Box<int>.methods": [
+        {type: "Constructor", arguments: [{baseName: "int"}]},
+        {name: "always"},
+        {name: "twice"},
+      ],
+    )
+  end
+
   it "exports inherited constructors" do
     clang_tool(
       <<-CPP,
