@@ -103,6 +103,18 @@ describe "a configuration of class hierarchies" do
         list.to?(Test::ItemList::Item).try(&.row).should eq(2)
       end
 
+      it "qualifies the names of the conversions to bases of the same name" do
+        both = Test::ItemOfBoth.new
+        both.as_left_part.left.should eq(1)
+        both.as_right_part.right.should eq(2)
+      end
+
+      it "renames the overrides of a renamed method" do
+        Test::RenamedPure.make.lift.should eq(9)
+        Test::RenamedImpl.new.lift.should eq(9)
+        {{ Test::RenamedImpl.has_method?("raise") }}.should be_false
+      end
+
       it "constructs nested classes" do
         Test::NestingClass::Pair.new(x: 1, y: 2).y.should eq(2)
         Test::NestingClass::Preset.new.value.should eq(4)

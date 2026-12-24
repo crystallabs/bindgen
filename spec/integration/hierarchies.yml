@@ -32,6 +32,12 @@ classes:
   ItemTree::Item: ItemTree::Item
   ItemList: ItemList
   ItemList::Item: ItemList::Item
+  ItemOwner: ItemOwner
+  Left::Part: Left::Part
+  Right::Part: Right::Part
+  ItemOfBoth: ItemOfBoth
+  RenamedPure: RenamedPure
+  RenamedImpl: RenamedImpl
   NestingClass: NestingClass
   NestingClass::Pair: NestingClass::Pair
   NestingClass::Preset: NestingClass::Preset
@@ -45,5 +51,7 @@ classes:
 types:
   SendSecond:
     rename: { send: transmit }
+  RenamedPure:
+    rename: { raise: lift }
   NotGenerated: { generate_wrapper: false }
   CopiedPoint: { copy_structure: true }

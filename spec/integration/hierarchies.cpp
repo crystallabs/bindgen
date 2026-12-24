@@ -123,6 +123,25 @@ inline ItemBase *ItemBase::make(bool tree) {
   return new ItemList::Item;
 }
 
+struct ItemOwner { virtual ~ItemOwner() { } };
+namespace Left { struct Part { virtual ~Part() { } int left() { return 1; } }; }
+namespace Right { struct Part { virtual ~Part() { } int right() { return 2; } }; }
+struct ItemOfBoth : ItemOwner, Left::Part, Right::Part { };
+
+class RenamedPure {
+public:
+  virtual ~RenamedPure() { }
+  virtual int raise() = 0; // Renamed
+  static RenamedPure *make();
+};
+
+class RenamedImpl : public RenamedPure {
+public:
+  int raise() override { return 9; }
+};
+
+inline RenamedPure *RenamedPure::make() { return new RenamedImpl; }
+
 struct NestingClass {
   struct Pair { int x; int y; };
   struct Preset { int value = 4; };

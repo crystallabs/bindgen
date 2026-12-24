@@ -206,16 +206,19 @@ module Bindgen
 
       # Adds all conversion methods from *klass* to *bases*.
       private def add_conversion_methods(klass, bases)
+        names = bases.map(&.name.underscore)
+
         bases.each do |base|
-          add_conversion_method(klass, base)
+          # `#as_foo_item` and `#as_bar_item` for `Foo::Item` and `Bar::Item`
+          add_conversion_method(klass, base, qualified: names.count(base.name.underscore) > 1)
         end
       end
 
       # Adds a `#as_BASE` method to *klass*.  The name of *base* is demodulized:
       # Asumming a base-name like `Foo::BarBaz`, the method will be called
       # `#as_bar_baz`.
-      private def add_conversion_method(klass, base)
-        converter = conversion_method(klass, base)
+      private def add_conversion_method(klass, base, qualified = false)
+        converter = conversion_method(klass, base, qualified)
         graph = Graph::Method.new(origin: converter, name: converter.crystal_name, parent: klass)
 
         # The Crystal wrapper and bindings will be generated automatically for us later.
@@ -459,9 +462,9 @@ module Bindgen
       end
 
       # Builds a method converting *from* in *to*.
-      private def conversion_method(from, to)
+      private def conversion_method(from, to, qualified)
         name, _ = Crystal::Typename.new(@db).wrapper(to.origin.as_type)
-        demodulized = name.gsub(/.*::/, "").underscore
+        demodulized = qualified ? name.gsub("::", "_").underscore : name.gsub(/.*::/, "").underscore
 
         Parser::Method.build(
           name: "AS_#{to.origin.binding_name}",
@@ -650,6 +653,11 @@ module Bindgen
         base, base_method = found
         unify_virtual_method(base, base_method)
         method.merge_args!(base_method)
+
+        # `rename:` of the overridden method, as `method` implements it
+        if base_method.explicit_crystal_name? && !method.explicit_crystal_name?
+          method.crystal_name = base_method.crystal_name
+        end
       end
 
       # Finds the nearest method *method* of *klass* overrides, searching the
