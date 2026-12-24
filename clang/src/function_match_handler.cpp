@@ -39,6 +39,13 @@ static std::string getFunctionParentName(const std::string &fullName, const std:
 	}
 }
 
+// Can *func* be called by its name as C function?  The library has no symbol of
+// a `static` or `inline` one.
+static bool isExternC(const clang::FunctionDecl *func) {
+	if (!func->isExternallyVisible() || func->isInlined()) return false;
+	return func->isExternC() || func->isInExternCContext();
+}
+
 static Method buildMethod(const clang::FunctionDecl *func, const std::string &fullName) {
 	Method m;
 	m.name = func->getNameAsString();
@@ -47,7 +54,7 @@ static Method buildMethod(const clang::FunctionDecl *func, const std::string &fu
 	m.isConst = false;
 	m.isVirtual = false;
 	m.isPure = false;
-	m.isExternC = func->isExternC() || func->isInExternCContext();
+	m.isExternC = isExternC(func);
 	m.isDeprecated = func->hasAttr<clang::DeprecatedAttr>();
 	m.access = clang::AS_public; // Global functions are always public
 	m.doc = TypeHelper::docComment(func);

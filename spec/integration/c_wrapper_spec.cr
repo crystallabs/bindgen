@@ -139,6 +139,13 @@ describe "C-specific functionality" do
         end
       end
 
+      context "inline functions" do
+        it "calls them through C++" do
+          Test::Inline.static(4).should eq(8)
+          Test::Inline.only(4).should eq(12)
+        end
+      end
+
       context "functions with individual nesting" do
         it "maps them accordingly" do
           Test::Funcs::Increment.one(5).should eq(6)

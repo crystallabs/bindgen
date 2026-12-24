@@ -88,6 +88,10 @@ int mycalc_sub(int a, int b) { return a - b; }
 // Test individual nesting: /thing_([^_]+)_(.*)/ -> "\1::\2"
 int thing_increment_one(int v) { return v + 1; }
 int thing_decrement_one(int v) { return v - 1; }
+
+// Those have no symbol, and are called by a C++ wrapper.
+static inline int inline_static(int v) { return v * 2; }
+inline int inline_only(int v) { return v * 3; }
 } // extern "C"
 
 // Functions in a namespace.  Their qualified name is `storage::read_one`.

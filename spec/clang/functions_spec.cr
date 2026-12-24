@@ -251,4 +251,24 @@ describe "clang tool functions feature" do
       ],
     )
   end
+
+  it "exports functions with a symbol as C functions only" do
+    clang_tool(
+      <<-CPP,
+        extern "C" {
+          int fn_c();
+          static int fn_static() { return 1; }
+          inline int fn_inline() { return 2; }
+        }
+        int fn_cpp();
+        CPP
+      "-f fn_.*",
+      functions: [
+        {name: "fn_c", isExternC: true},
+        {name: "fn_static", isExternC: false},
+        {name: "fn_inline", isExternC: false},
+        {name: "fn_cpp", isExternC: false},
+      ],
+    )
+  end
 end

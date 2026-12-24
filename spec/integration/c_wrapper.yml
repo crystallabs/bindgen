@@ -72,6 +72,8 @@ functions:
     destination: Crystalize
     crystalize_names: true
 
+  "inline_(.*)": Inline
+
   # For `Processor::FunctionClass`
   "buffer_(.*)": # Simple class
     destination: Buffer
