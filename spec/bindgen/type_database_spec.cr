@@ -15,6 +15,16 @@ describe Bindgen::TypeDatabase do
   db.add("foo *", crystal_type: "pointer")
   db.add("bar", crystal_type: "bar-value")
 
+  describe "the built-in types" do
+    builtins = Bindgen::TypeDatabase.new(Bindgen::TypeDatabase::Configuration.new, "boehmgc-cpp")
+
+    it "know the types of Qt" do
+      builtins[parse("qreal")].binding_type.should eq("Float64")
+      builtins[parse("ulong")].binding_type.should eq("LibC::ULong")
+      builtins[parse("qint64")].binding_type.should eq("Int64")
+    end
+  end
+
   describe "type lookup" do
     context "type decay matching" do
       it "decays 'bar *' to 'bar'" do

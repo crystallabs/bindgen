@@ -99,10 +99,7 @@ unsigned: { alias_for: "unsigned int" }
 uchar: { binding_type: UInt8, kind: Struct, builtin: true }
 ushort: { binding_type: UInt16, kind: Struct, builtin: true }
 uint: { binding_type: UInt32, kind: Struct, builtin: true }
-if_os_is_windows: # LLP64
-  ulong: { binding_type: UInt32, kind: Struct, builtin: true }
-else: # LP64
-  ulong: { binding_type: UInt64, kind: Struct, builtin: true }
+ulong: { alias_for: "unsigned long int" } # 32 bits on Windows and 32-bit systems
 ulonglong: { binding_type: UInt64, kind: Struct, builtin: true }
 
 if_pointersize_is_32:
@@ -127,9 +124,4 @@ qint32: { binding_type: Int32, kind: Struct, builtin: true }
 qint64: { binding_type: Int64, kind: Struct, builtin: true }
 qlonglong: { binding_type: Int64, kind: Struct, builtin: true }
 
-if_architecture_is_arm: # Only Float32 on ARM
-  qreal: { alias_for: float }
-elsif_architecture_is_armhf:
-  qreal: { alias_for: float }
-else: # Float64 on everything else
-  qreal: { binding_type: Float64, kind: Struct, builtin: true }
+qreal: { alias_for: double } # Also on ARM, since Qt 5
