@@ -41,10 +41,12 @@ module Bindgen
           namer = Cpp::MethodName.new(@db)
           original_method = method.origin.origin || raise "BUG: Superclass method #{method.name} has no origin"
           method_name = namer.generate(original_method, "_self_", exact_member: true)
+          # An operator is called by its qualified name too.
+          body = CallBuilder::CppCall::Body.new if method.origin.operator?
         end
 
         braces = method.origin.aggregate_constructor?
-        body = depends_on_body(method.origin)
+        body ||= depends_on_body(method.origin)
         target = call.build(method.origin, name: method_name, braces: braces, body: body)
 
         method.calls[PLATFORM] = wrapper.build(

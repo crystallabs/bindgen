@@ -59,7 +59,7 @@ module Bindgen
             override = specifiers.empty? ? "override " : "#{specifiers} override "
           end
 
-          %[#{func_result} #{call.name}(#{func_args}) #{const}#{override}{\n] \
+          %[#{"#{func_result} " unless call.origin.conversion_operator?}#{call.name}(#{func_args}) #{const}#{override}{\n] \
           %[#{code_body(const, call, platform, result_type)}\n] \
           %[}\n]
         end

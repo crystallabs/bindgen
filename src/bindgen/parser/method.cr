@@ -349,9 +349,11 @@ module Bindgen
       # wrapper structs.  The bodies of such copies are expected to ignore
       # method overriding.
       def superclass_copy : Method
-        Method.new(
+        # An operator is told by its name, so only its binding is renamed.
+        named = !operator? && !conversion_operator?
+        copy = Method.new(
           type: @type,
-          name: "#{@name}_SUPER",
+          name: named ? "#{@name}_SUPER" : @name,
           access: @access,
           class_name: @class_name,
           arguments: @arguments,
@@ -366,6 +368,8 @@ module Bindgen
           override_specifiers: @override_specifiers,
           free_function: @free_function,
         )
+        copy.binding_name = "#{binding_method_name}_SUPER" unless named
+        copy
       end
 
       # Try to deduce if this is a getter.
