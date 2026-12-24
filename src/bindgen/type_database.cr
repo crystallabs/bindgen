@@ -528,8 +528,12 @@ module Bindgen
       while type
         decayed_type = type.decayed
         if found = @types[resolve_aliases(type).full_name]? || @types[type.base_name]?
-          if decayed_type && (parent = @types[decayed_type.full_name]?)
-            found = parent.merge(found)
+          if decayed_type
+            parent = @types[decayed_type.full_name]?
+
+            # A pointer without rules of its own finds those of its base type
+            # both ways: There's nothing to merge.
+            found = parent.merge(found) if parent && !parent.same?(found)
           end
 
           return found

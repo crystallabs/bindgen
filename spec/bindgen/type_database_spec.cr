@@ -25,6 +25,11 @@ describe Bindgen::TypeDatabase do
         db[parse("bar *")].crystal_type.should eq("bar-value")
       end
 
+      it "returns the rules themselves for a type decaying to them" do
+        db[parse("bar *")].should be(db["bar"])
+        db[parse("const bar &")].should be(db["bar"])
+      end
+
       it "matches 'foo *' to 'foo *'" do
         db[parse("foo *")].crystal_type.should eq("pointer")
       end
