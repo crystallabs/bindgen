@@ -143,7 +143,15 @@ module Bindgen
       end
 
       def value_to_pointer(type : String) : String?
-        "memcpy(malloc(sizeof(#{type})), %, sizeof(#{type}))"
+        copy_to_heap("malloc", type)
+      end
+
+      # Copies a value of *type* into memory of *allocator*.  The value is a
+      # temporary, whose address can't be taken, so it's passed to a lambda:
+      # The generated code is always C++, also that wrapping a C library.
+      private def copy_to_heap(allocator, type) : String
+        "[](#{type} value) { return static_cast<#{type} *>(" \
+        "memcpy(#{allocator}(sizeof(value)), &value, sizeof(value))); }(%)"
       end
 
       def value_to_reference(type : String) : String?
@@ -197,7 +205,7 @@ module Bindgen
       # def constructor_name(method_name : String, class_name : String)
 
       def value_to_pointer(type : String) : String?
-        "memcpy(GC_malloc(sizeof(#{type})), %, sizeof(#{type}))"
+        copy_to_heap("GC_malloc", type)
       end
     end
   end

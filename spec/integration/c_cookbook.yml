@@ -1,0 +1,16 @@
+<<: spec_base.yml
+
+# Uses the default processor pipeline.
+
+if_SPEC_COOKBOOK_is_bare-c:
+  cookbook: bare-c
+else:
+  cookbook: boehmgc-c
+
+functions:
+  "vec_(.*)":
+    destination: Vec
+    class:
+      structure: vec
+      constructors: [ vec_new ]
+      destructor: vec_free
