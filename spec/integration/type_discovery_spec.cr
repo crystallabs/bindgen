@@ -226,6 +226,16 @@ describe "type discovery feature" do
           visitor.seen.should eq(["Test::Triangle", "Test::Circle"])
         end
       end
+
+      context "classes of a namespace" do
+        it "are discovered" do
+          Test::Space::Universe.new.body.class.should eq(Test::Space::Planet)
+        end
+
+        it "are constructed if they have an operator new" do
+          Test::Space::Planet.new.moons.should eq(2)
+        end
+      end
     end
   end
 end

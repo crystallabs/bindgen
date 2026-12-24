@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <string>
 
 /* Type discovery, SPEC.md §2.3.7: a pointer or reference to a polymorphic
@@ -94,3 +95,23 @@ struct Shapes {
   Point *keptPoint = nullptr;
   Shape *many[32] = {};
 };
+
+// Of a namespace, and with an `operator new` of its own.
+namespace Space {
+  struct Body {
+    static void *operator new(std::size_t size) { return std::malloc(size); }
+    static void operator delete(void *memory) { std::free(memory); }
+    virtual ~Body() { }
+    virtual int moons() const { return 0; }
+  };
+
+  struct Planet : Body {
+    int moons() const override { return 2; }
+  };
+
+  struct Universe {
+    Body planet;
+    Planet mars;
+    Body *body() { return &mars; }
+  };
+}

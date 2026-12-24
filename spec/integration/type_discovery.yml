@@ -11,6 +11,9 @@ processors:
   - sanity_check
 
 classes:
+  Space::Body: Space::Body
+  Space::Planet: Space::Planet
+  Space::Universe: Space::Universe
   Shape: Shape
   Polygon: Polygon
   Triangle: Triangle
