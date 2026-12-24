@@ -163,4 +163,18 @@ describe "clang tool macros feature" do
       ]
     )
   end
+
+  it "exports floating point values exactly" do
+    clang_tool(
+      <<-CPP,
+        #define TAU 6.283185307179586
+        #define INFINITE (1e308 * 10)
+        CPP
+      "-m 'TAU|INFINITE'",
+      macros: [
+        {name: "TAU", evaluated: 6.283185307179586},
+        {name: "INFINITE", evaluated: nil},
+      ]
+    )
+  end
 end

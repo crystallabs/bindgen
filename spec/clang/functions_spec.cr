@@ -166,4 +166,19 @@ describe "clang tool functions feature" do
       ],
     )
   end
+
+  it "exports floating point defaults exactly" do
+    clang_tool(
+      <<-CPP,
+        #include <limits>
+        void precise(double pi = 3.14159265358979, double tenth = 0.1, double big = 2147483647.0);
+        void infinite(double x = std::numeric_limits<double>::infinity());
+        CPP
+      "-f 'precise|infinite'",
+      functions: [
+        {name: "precise", arguments: [{value: 3.14159265358979}, {value: 0.1}, {value: 2147483647i64}]},
+        {name: "infinite", arguments: [{hasDefault: true, value: nil}]},
+      ],
+    )
+  end
 end

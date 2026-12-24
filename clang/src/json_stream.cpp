@@ -1,6 +1,8 @@
 #include "json_stream.hpp"
 
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 /* Simple stream writer for JSON data. */
 JsonStream::JsonStream(std::ostream &out)
@@ -10,7 +12,16 @@ JsonStream::JsonStream(std::ostream &out)
 }
 
 JsonStream &JsonStream::operator<<(double value) {
-	this->m_out << value;
+	if (!std::isfinite(value)) return *this << Null; // Not in JSON
+
+	// The shortest notation which reads back as the same value.
+	char buffer[32];
+	for (int precision = 15; precision <= 17; precision++) {
+		snprintf(buffer, sizeof(buffer), "%.*g", precision, value);
+		if (strtod(buffer, nullptr) == value) break;
+	}
+
+	this->m_out << buffer;
 	return *this;
 }
 
