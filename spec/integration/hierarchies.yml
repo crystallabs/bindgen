@@ -1,0 +1,10 @@
+<<: spec_base.yml
+
+# Uses the default processor pipeline.
+
+classes:
+  CopiedPoint: CopiedPoint
+  PointReader: PointReader
+
+types:
+  CopiedPoint: { copy_structure: true }

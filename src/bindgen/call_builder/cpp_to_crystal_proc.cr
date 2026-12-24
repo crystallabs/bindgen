@@ -37,7 +37,7 @@ module Bindgen
           next out_argument(pass, arg, name) if outs.includes?(idx)
 
           result = pass.passthrough_to_crystal(arg)
-          if pass.proc_by_pointer?(arg)
+          if pass.proc_by_pointer?(arg) && pass.to_crystal(arg).pointer < 1
             result = result.copy_with(conversion: result.conversion.followed_by(address))
           end
           result.to_argument(name)
