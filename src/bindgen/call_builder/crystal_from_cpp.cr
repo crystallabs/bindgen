@@ -50,6 +50,11 @@ module Bindgen
         caller = pass.to_binding(method.return_type, to_unsafe: true, qualified: true)
         result = combine_result(caller, callee)
         by_pointer = pass.proc_by_pointer?(method.return_type)
+        if by_pointer && result.pointer > 0 # The `#to_unsafe` of a hosted structure
+          rules = @db[method.return_type]
+          deref = Template.from_string(pass.structure_hosted?(rules) ? "%.value" : "%", simple: true)
+          result = result.copy_with(pointer: 0, conversion: result.conversion.followed_by(deref))
+        end
         result = pointer_result(result) if by_pointer
 
         Call.new(
