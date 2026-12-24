@@ -79,7 +79,7 @@ OPTIONS[:llvm_version] = output_of(OPTIONS[:llvm_config], "--version")
 
 OPTIONS[:llvm_cxx_flags] = output_of(OPTIONS[:llvm_config], "--cxxflags")
   .gsub(/-fno-exceptions/, "")
-  .gsub(/-W[^alp].+\s/, "")
+  .gsub(/(?<!\S)-W[^alp]\S*/, "")
   .gsub(/\s+/, " ")
 
 OPTIONS[:llvm_ld_flags] = output_of(OPTIONS[:llvm_config], "--ldflags")
@@ -195,7 +195,7 @@ spec_base_content = {
   generators: {
     cpp: {
       output: "tmp/{SPEC_NAME}.cpp",
-      build:  "#{clang} #{clang_flags} #{spec_cxx_flags} #{system_include_dirs.map { |x| "-I#{File.expand_path(x)}" }.join(' ')}" \
+      build:  "#{Process.quote(clang)} #{clang_flags} #{spec_cxx_flags} #{Process.quote(system_include_dirs.map { |x| "-I#{File.expand_path(x)}" })}" \
              " -c -o {SPEC_NAME}.o {SPEC_NAME}.cpp -I.. -Wall -Werror -Wno-unused-function" \
              "#{dynamic ? "" : " -fPIC"}",
       preamble: <<-PREAMBLE
@@ -321,7 +321,7 @@ def find_system_include_dirs
   # Only clang knows where the C++ standard library and the C headers are.  Its
   # driver passes these directories to the compiler proper as
   # `-internal-isystem` and `-internal-externc-isystem`, in search order.
-  output = log_and_run("#{clang} #{clang_flags} -### -fsyntax-only #{__DIR__}/src/bindgen.cpp 2>&1")
+  output = log_and_run("#{Process.quote(clang)} #{clang_flags} -### -fsyntax-only #{Process.quote("#{__DIR__}/src/bindgen.cpp")} 2>&1")
   unless cc1 = output.lines.reverse!.find(&.includes?(%("-cc1")))
     STDERR.puts %(Unexpected output from "#{clang}": Found no compiler invocation.)
     exit 1
