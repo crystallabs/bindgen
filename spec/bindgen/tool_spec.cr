@@ -17,13 +17,24 @@ describe Bindgen::Tool do
     ENV.delete("BINDGEN_TOOL_SPEC_DIR")
   end
 
+  it "expands the path of the project root" do
+    config = Bindgen::ConfigReader.from_file(Bindgen::Configuration, "#{__DIR__}/tool/found.yml")
+    Bindgen::Tool.new("some/project", config).root_path.should eq(File.expand_path("some/project"))
+  end
+
   describe ".project_path" do
     it "leads from the generated file to the project root" do
-      Bindgen::Tool.project_path("binding.cr").should eq("\#{__DIR__}")
-      Bindgen::Tool.project_path("./binding.cr").should eq("\#{__DIR__}")
-      Bindgen::Tool.project_path("src/binding.cr").should eq("\#{__DIR__}/..")
-      Bindgen::Tool.project_path("./src/lib//binding.cr").should eq("\#{__DIR__}/../..")
-      Bindgen::Tool.project_path("src/lib/%.cr").should eq("\#{__DIR__}/../..")
+      Bindgen::Tool.project_path("binding.cr", ".").should eq("\#{__DIR__}")
+      Bindgen::Tool.project_path("./binding.cr", ".").should eq("\#{__DIR__}")
+      Bindgen::Tool.project_path("src/binding.cr", ".").should eq("\#{__DIR__}/..")
+      Bindgen::Tool.project_path("./src/lib//binding.cr", ".").should eq("\#{__DIR__}/../..")
+      Bindgen::Tool.project_path("src/lib/%.cr", ".").should eq("\#{__DIR__}/../..")
+    end
+
+    it "supports a configuration outside of the current directory" do
+      Bindgen::Tool.project_path("src/binding.cr", "config").should eq("\#{__DIR__}/../config")
+      Bindgen::Tool.project_path("config/src/binding.cr", "config").should eq("\#{__DIR__}/..")
+      Bindgen::Tool.project_path("/a/src/binding.cr", "/a/config").should eq("\#{__DIR__}/../config")
     end
   end
 end

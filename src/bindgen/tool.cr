@@ -21,8 +21,8 @@ module Bindgen
     # was given.
     getter config : Configuration
 
-    # Path to the projects root, commonly the directory the YAML configuration
-    # file is contained in.
+    # Absolute path to the projects root, commonly the directory the YAML
+    # configuration file is contained in.
     getter root_path : String
 
     @processors : Processor::Runner
@@ -32,7 +32,8 @@ module Bindgen
     # configuration is read again after `find_paths` ran: the variables it
     # found are environment variables then, so conditions can test them, like
     # `if_QT_VERSION_newer_or_6.6:`.
-    def initialize(@root_path : String, @config : Configuration, @show_stats = false, @config_path : String? = nil)
+    def initialize(root_path : String, @config : Configuration, @show_stats = false, @config_path : String? = nil)
+      @root_path = File.expand_path(root_path)
       Log.info &.emit "new bindgen tool", root_path: @root_path, show_stats: @show_stats
 
       @database = build_database(@config)
@@ -198,12 +199,12 @@ module Bindgen
       parser.run_and_parse
     end
 
-    # The path of the project root, as an expression in the generated Crystal
-    # file at *output*, which is relative to the root.
-    def self.project_path(output : String) : String
-      depth = Path[output].normalize.parent.parts.count { |part| part != "." }
+    # The path of the project *root*, as an expression in the generated Crystal
+    # file at *output*, which is relative to the current directory.
+    def self.project_path(output : String, root : String) : String
+      path = Path[root].expand.relative_to(Path[output].expand.parent).to_posix
 
-      (["\#{__DIR__}"] + [".."] * depth).join('/')
+      path.to_s == "." ? "\#{__DIR__}" : "\#{__DIR__}/#{path}"
     end
 
     # Returns the ld_flags for the `lib Binding` block.
@@ -214,7 +215,7 @@ module Bindgen
       # Without a Crystal output, there's nothing to link.
       return unless crystal = @config.generators["crystal"]?
 
-      Util.template(haystack, Tool.project_path(Util.template(crystal.output, replacement: nil)))
+      Util.template(haystack, Tool.project_path(Util.template(crystal.output, replacement: nil), @root_path))
     end
   end
 end
