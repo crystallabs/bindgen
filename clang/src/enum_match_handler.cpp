@@ -21,6 +21,8 @@ void EnumMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResult &
 }
 
 bool EnumMatchHandler::runOnEnum(Enum &e, const clang::EnumDecl *enumeration) {
+	if (enumeration->getIntegerType().isNull()) return false; // `enum Foo;` in C
+
 	e.name = this->m_enumName;
 	// Canonical, as nothing tells bindgen what a typedef like `byte_t` names.
 	e.type = enumeration->getIntegerType().getCanonicalType().getUnqualifiedType().getAsString();

@@ -25,4 +25,9 @@ describe "clang tool enums feature" do
       enums: {Wide: {values: {Biggest: -1, One: 1}}},
     )
   end
+
+  it "skips an enumeration which is only declared, in C" do
+    clang_tool("enum Declared;\nenum Defined { One = 1 };\n", "-e Declared -e Defined", flags: "-x c -std=c11",
+      "enums": {"Defined" => {name: "Defined", values: {"One" => 1}}})
+  end
 end
