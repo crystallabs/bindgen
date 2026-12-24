@@ -3,6 +3,12 @@ require "./spec_helper"
 describe "class template instantiations" do
   it "works" do
     build_and_run("templates") do
+      class CrystalBoxedBar < Test::BoxedBar
+        def get : Int32
+          99
+        end
+      end
+
       context "instantiation with a type template argument" do
         it "wraps the constructor and methods" do
           box = Test::IntBox.new(5)
@@ -138,6 +144,12 @@ describe "class template instantiations" do
           counter.increment
           counter.get.should eq(2)
         end
+      end
+
+      it "subclasses the instantiation with a type of a namespace" do
+        bar = Test::Bar.new(5)
+        Test::BoxedBar.new(bar).call_get.should eq(5)
+        CrystalBoxedBar.new(bar).call_get.should eq(99)
       end
     end
   end

@@ -132,3 +132,19 @@ struct OuterUser {
   int take(const Outer<int>::Inner &inner) const { return inner.id(); }
   int takePair(const Outer<int>::Pair<float> &pair) const { return pair.id(); }
 };
+
+// A sub-class in C++ inherits the constructors of `Boxed<Space::Bar>`.
+namespace Space {
+  struct Bar {
+    int v;
+    Bar(int a) : v(a) { }
+  };
+}
+
+template <typename T> struct Boxed {
+  T value;
+  Boxed(T a) : value(a) { }
+  virtual ~Boxed() { }
+  virtual int get() const { return value.v; }
+  int callGet() const { return get(); }
+};

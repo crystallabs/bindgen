@@ -1,6 +1,8 @@
 <<: spec_base.yml
 
 classes:
+  Space::Bar: Bar
+  "Boxed<Space::Bar>": BoxedBar
   Point: Point
   BoxFactory: BoxFactory
   Counter: Counter
