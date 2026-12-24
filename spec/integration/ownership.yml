@@ -11,6 +11,7 @@ processors:
   - sanity_check
 
 classes:
+  Registered: Registered
   Counted: Counted
   Dependent: Dependent
   VirtualDependent: VirtualDependent

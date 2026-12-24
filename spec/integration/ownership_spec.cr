@@ -528,6 +528,11 @@ describe "keeping objects passed to C++ alive" do
         it "allocates outside the GC heap in a thread the GC doesn't know" do
           Test::Allocation.gc_heap_in_foreign_thread.should be_false
         end
+
+        it "doesn't run destructors in the middle of a constructor" do
+          100_000.times { Test::Registered.new } # Waited for its own lock
+          Test::Registered.count.should be < 50_000
+        end
       end
     end
 

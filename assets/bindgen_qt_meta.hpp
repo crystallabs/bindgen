@@ -774,7 +774,7 @@ static void bindgen_qt_destroy_value(void *object) {
 }
 
 static void GC_CALLBACK bindgen_qt_destruct_value(void *object, void *) {
-  if (!bindgen_in_main_thread()) {
+  if (!bindgen_can_destroy()) {
     bindgen_defer_destruction(object, bindgen_qt_destroy_value);
     return;
   }

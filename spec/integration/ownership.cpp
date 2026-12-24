@@ -2,6 +2,8 @@
 // See Papierkorb/bindgen#75.
 
 #include <cstdlib>
+#include <map>
+#include <mutex>
 #include <thread>
 #include <gc/gc.h>
 
@@ -334,4 +336,31 @@ struct Allocation {
     std::thread([&gc] { gc = gcHeapHere(); }).join();
     return gc;
   }
+};
+
+// Counts its objects in a table, which the constructor allocates in, holding a
+// lock the destructor takes too.
+class Registered {
+public:
+  Registered() {
+    std::lock_guard<std::mutex> guard(lock());
+    static int next = 0;
+    id = next++;
+    table()[id] = 1;
+  }
+
+  ~Registered() {
+    std::lock_guard<std::mutex> guard(lock());
+    table().erase(id);
+  }
+
+  static int count() {
+    std::lock_guard<std::mutex> guard(lock());
+    return static_cast<int>(table().size());
+  }
+
+private:
+  int id;
+  static std::mutex &lock() { static std::mutex mutex; return mutex; }
+  static std::map<int, int> &table() { static std::map<int, int> table; return table; }
 };

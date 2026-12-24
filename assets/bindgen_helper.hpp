@@ -373,9 +373,26 @@ static bool bindgen_thread_allocates_from_gc() noexcept {
   return uses_gc > 0;
 }
 
+/* Set while `operator new` allocates from the GC in this thread, which may run
+ * finalizers: the C++ code allocating may hold a lock, or be in the middle of
+ * changing a container, which a destructor uses too.  So the finalizers queue
+ * their objects then, like those running in another thread.
+ */
+extern "C" __attribute__((weak)) bool *bindgen_allocating() {
+  static thread_local bool allocating = false;
+  return &allocating;
+}
+
 static void *bindgen_allocate(std::size_t size) noexcept {
   if (size == 0) size = 1;
-  return bindgen_thread_allocates_from_gc() ? GC_MALLOC_UNCOLLECTABLE(size) : std::malloc(size);
+  if (!bindgen_thread_allocates_from_gc()) return std::malloc(size);
+
+  bool *allocating = bindgen_allocating();
+  const bool nested = *allocating;
+  *allocating = true;
+  void *memory = GC_MALLOC_UNCOLLECTABLE(size);
+  *allocating = nested;
+  return memory;
 }
 
 /* Is the allocation at *base* of an uncollectable kind of the GC,
@@ -608,8 +625,9 @@ extern "C" __attribute__((weak)) void *bindgen_crystal_object(void *object) {
  */
 static const std::thread::id bindgen_main_thread = std::this_thread::get_id();
 
-static bool bindgen_in_main_thread() {
-  return std::this_thread::get_id() == bindgen_main_thread;
+// May a finalizer destroy its object now?  Not inside of `operator new` either.
+static bool bindgen_can_destroy() {
+  return std::this_thread::get_id() == bindgen_main_thread && !*bindgen_allocating();
 }
 
 /* An object finalized in another thread, waiting for the main thread to
@@ -642,12 +660,14 @@ static void bindgen_defer_destruction(void *object, void (*destroy)(void *)) {
   while (!first->compare_exchange_weak(node->next, node, std::memory_order_release, std::memory_order_relaxed)) { }
 }
 
-/* Destroys the objects the GC finalized in other threads, in the order it
- * finalized them.  Called in the main thread: by every finalizer running
- * there, so the objects follow the program's own garbage, and by
+/* Destroys the objects whose finalizers ran in other threads, or inside of
+ * `operator new`, in the order the GC finalized them.  Called in the main
+ * thread: by every finalizer running there, so the objects follow the program's
+ * own garbage, as the glue constructs an object, and by
  * `BindgenHelper.destroy_pending`.
  */
 extern "C" __attribute__((weak)) void bindgen_destroy_pending() {
+  if (bindgen_pending_destructions()->load(std::memory_order_relaxed) == nullptr) return;
   BindgenPendingDestruction *node = bindgen_pending_destructions()->exchange(nullptr, std::memory_order_acquire);
   if (node == nullptr) return;
 
@@ -670,7 +690,15 @@ extern "C" __attribute__((weak)) void bindgen_destroy_pending() {
 template <typename T>
 struct CrystalGCCleanupWrapper: public BindgenGCObject, public T, public gc_cleanup
 {
-  using gc::operator new; // `T` may have its own
+  /* Called by the glue only, so this is a good time for the destructions which
+   * finalizers inside of the other `operator new` put off: the program may
+   * collect garbage nowhere else.  `T` may have an `operator new` of its own.
+   */
+  static void *operator new(std::size_t size, GCPlacement placement) {
+    if (bindgen_can_destroy()) bindgen_destroy_pending();
+    return ::operator new(size, placement);
+  }
+
   using T::T;
 
   // Copy constructors aren't inherited.
@@ -711,7 +739,7 @@ private:
     auto *self = reinterpret_cast<CrystalGCCleanupWrapper *>(static_cast<char *>(base) + reinterpret_cast<ptrdiff_t>(displacement));
     if (self->bindgen_destroyed) return;
 
-    if (!bindgen_in_main_thread()) {
+    if (!bindgen_can_destroy()) {
       bindgen_defer_destruction(self, bindgen_destroy);
       return;
     }
@@ -822,7 +850,7 @@ struct BindgenGCFinalizer {
   // Destroys the object in the main thread only, like a
   // `CrystalGCCleanupWrapper`.
   static void GC_CALLBACK run(void *object, void *) {
-    if (!bindgen_in_main_thread()) {
+    if (!bindgen_can_destroy()) {
       bindgen_defer_destruction(object, destroy);
       return;
     }
