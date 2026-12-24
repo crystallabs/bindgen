@@ -367,20 +367,15 @@ module Bindgen
         when .signal?
           name # Don't butcher signal names
         when .member_method?, .static_method?
-          if question_getter?(name)
-            if name.starts_with?("is_")
-              name[3..-1] + "?" # Remove `is_` prefix
-            elsif name.starts_with?("get_")
-              name[4..-1] + "?" # Remove `get_` prefix
-            else
-              name + "?" # Keep `has_` prefix!
-            end
-          elsif getter?(name)
-            name[4..-1] # Remove `get_` prefix
-          elsif setter?(name)
-            name[4..-1] + "=" # Remove `set_` prefix and add `=` suffix
+          if question_getter?(name) # Keep `has_` prefix!
+            prefix = name.starts_with?("is_") ? "is_" : "get_"
+            Method.safe_crystal_name((remove_prefix(name, prefix) || name) + "?")
+          elsif getter?(name) && (stripped = remove_prefix(name, "get_"))
+            Method.safe_crystal_name(stripped)
+          elsif setter?(name) && (stripped = remove_prefix(name, "set_"))
+            Method.safe_crystal_name(stripped) + "=" # Remove `set_` prefix and add `=` suffix
           else
-            crystal_safe_name(name) # Normal method
+            Method.safe_crystal_name(name) # Normal method
           end
         when .member_getter?, .static_getter?
           name
@@ -389,8 +384,9 @@ module Bindgen
         when .constructor?, .aggregate_constructor?, .copy_constructor?
           "initialize"
         when .conversion_operator?
-          # `operator Foo::Bar *()` becomes `#to_foo_bar`
-          "to_#{@return_type.base_name.gsub("::", "_").underscore}"
+          # `operator Foo::Bar *()` becomes `#to_foo_bar`, and
+          # `operator unsigned int()` becomes `#to_unsigned_int`.
+          "to_#{@return_type.base_name.gsub(/\W+/, "_").strip('_').underscore}"
         when .destructor?
           "finalize"
         when .macro?
@@ -425,12 +421,22 @@ module Bindgen
         false
       end
 
-      # Method names Crystal reserves, which a C++ method of that name gets
-      # prefixed with `cpp_`: `QHeaderView::initialize` is `#cpp_initialize`.
-      RESERVED_NAMES = %w[initialize finalize]
+      # Removes the *prefix* of *name*.  Returns `nil` if it doesn't start with
+      # it, or if the rest isn't a method name, like of `get_2d`.
+      private def remove_prefix(name : String, prefix : String) : String?
+        rest = name.lchop?(prefix)
+        rest unless rest.nil? || rest.empty? || rest[0].ascii_number?
+      end
 
-      # Prefixes *name* if Crystal reserves it.
-      private def crystal_safe_name(name : String) : String
+      # Method names Crystal reserves, which a C++ method of that name gets
+      # prefixed with `cpp_`: `QHeaderView::initialize` is `#cpp_initialize`,
+      # and `isNil` is `#cpp_nil?`.  The latter ones are pseudo-methods, which
+      # the compiler doesn't let a class define.
+      RESERVED_NAMES = %w[initialize finalize nil? as as? is_a? responds_to?]
+
+      # Prefixes the method *name* if Crystal reserves it.  A setter's is given
+      # without its `=`.
+      def self.safe_crystal_name(name : String) : String
         RESERVED_NAMES.includes?(name) ? "cpp_#{name}" : name
       end
 

@@ -22,6 +22,10 @@ defaults Crystal can express.
 Methods for which no other sub-rule applies have their name underscored:
 `addWidget() -> #add_widget`
 
+A prefix is kept where removing it doesn't leave a method name: `get_2d() ->
+#get_2d`.  A method whose name Crystal reserves gets the prefix `cpp_`:
+`initialize() -> #cpp_initialize`, `isNil() -> #cpp_nil?`, `as() -> #cpp_as`.
+
 The `rename:` type rule names a method explicitly, by its C++ name, signature
 or a regular expression over the signature like `ignore_methods`:
 `rename: { raise: raise_ }`.  A renamed virtual method is overridden under
@@ -97,6 +101,7 @@ An overloaded operator is a method which:
 |`&&(T)`|`and(T)`|
 |`||(T)`|`or(T)`|
 |`[](T)`|`[](T)`|
+|`=(T)`|`assign!(T)`|
 |`()(*T)`|`call(*T)`|
 
 Both `T` and the return type in the table can be any type; const-ness of the
@@ -104,8 +109,11 @@ operator is not considered.  Non-member operators are automatically converted
 into methods in the wrapper classes.  Bindgen always uses the operators
 directly, and never invokes them as regular method calls.
 
-The following C++ operators are ignored: `=(T)`, `<=>(T)`, `&()`, `->()`,
-`->*(T)`, `,(T)`, all conversion operators.
+A conversion operator becomes a method named after its type: `operator bool()`
+is `#to_bool`, `operator unsigned int()` is `#to_unsigned_int`.  One to a type
+without rules is ignored.
+
+The following C++ operators are ignored: `&()`, `->()`, `->*(T)`, `,(T)`.
 
 The following Crystal operators are overloadable, but unused by Bindgen:
 `&+`, `&-`, `&+(T)`, `&-(T)`, `&*(T)`, `&**(T)`, `//(T)`, `===(T)`, `<=>(T)`,

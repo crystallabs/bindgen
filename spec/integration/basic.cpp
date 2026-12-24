@@ -273,6 +273,24 @@ struct Init {
   bool check() { return ready; }
 };
 
+// Names whose prefix can't be removed, and names of pseudo-methods.
+struct Names {
+  bool initialize = true;
+
+  int get_2d() { return 2; }
+  bool is_3d() { return true; }
+  void set_2d(int) { }
+  bool isNil() { return true; }
+  int as() { return as_; }
+  void setAs(int as) { as_ = as; }
+
+  operator unsigned int() { return 5; }
+  operator long long() { return 6; }
+
+private:
+  int as_ = 1;
+};
+
 // A pointer argument defaulting to `nullptr` defaults to `nil` in Crystal.
 struct Flags {
   int flagged(bool *flag = nullptr) {

@@ -135,6 +135,34 @@ describe Bindgen::Parser::Method do
       method.crystal_name.should eq("ready?")
     end
 
+    it "keeps a prefix if the rest isn't a method name" do
+      {
+        "int get_2d()"       => "get_2d",
+        "bool is_3d()"       => "is_3d?",
+        "bool get_3d()"      => "get_3d?",
+        "void set_2d(int x)" => "set_2d",
+        "int get_()"         => "get_",
+        "int getFoo()"       => "foo",
+        "void setFoo(int x)" => "foo=",
+        "bool hasFoo()"      => "has_foo?",
+      }.each do |signature, name|
+        Bindgen::Parser::Method.from_signature(signature, "Foo").crystal_name.should eq(name)
+      end
+    end
+
+    it "prefixes names Crystal reserves" do
+      {
+        "void initialize()" => "cpp_initialize",
+        "int as()"          => "cpp_as",
+        "bool isNil()"      => "cpp_nil?",
+        "bool isAs()"       => "cpp_as?",
+        "int getAs()"       => "cpp_as",
+        "void setAs(int x)" => "cpp_as=",
+      }.each do |signature, name|
+        Bindgen::Parser::Method.from_signature(signature, "Foo").crystal_name.should eq(name)
+      end
+    end
+
     it "rejects unnamed arguments and malformed declarations" do
       expect_raises(ArgumentError, /argument 1 needs a name/) do
         Bindgen::Parser::Method.from_signature("void setMenu(QMenu *)", "QAction")

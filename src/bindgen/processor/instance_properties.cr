@@ -41,7 +41,7 @@ module Bindgen
           # `protected`
           access = nested_access.protected? ? Parser::AccessSpecifier::Private : Parser::AccessSpecifier::Public
           method_name = config.rename ? field.name.gsub(pattern, config.rename) : field.name
-          method_name = method_name.underscore
+          method_name = Parser::Method.safe_crystal_name(method_name.underscore)
           field_type = config.nilable ? (field.make_pointer_nilable || field) : field
           static = field.static?
 

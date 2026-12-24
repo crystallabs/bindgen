@@ -113,6 +113,28 @@ describe "a basic C++ wrapper" do
           init.check.should be_true
         end
 
+        it "keeps the prefix of a name which isn't one without it" do
+          subject = Test::Names.new
+          subject.get_2d.should eq(2)
+          subject.is_3d?.should be_true
+          subject.set_2d(1)
+        end
+
+        it "prefixes a method named like a pseudo-method" do
+          subject = Test::Names.new
+          subject.cpp_nil?.should be_true
+          subject.cpp_as.should eq(1)
+          subject.cpp_as = 2
+          subject.cpp_as.should eq(2)
+          subject.cpp_initialize.should be_true
+        end
+
+        it "supports conversion operators to types of several words" do
+          subject = Test::Names.new
+          subject.to_unsigned_int.should eq(5)
+          subject.to_long_long.should eq(6)
+        end
+
         it "converts the result of an operator as a whole" do
           (Test::Clock.new - Test::Clock.new).should eq(1500)
         end
