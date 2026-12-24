@@ -47,6 +47,23 @@ struct DiamondLeft : DiamondTop { };
 struct DiamondRight : DiamondTop { };
 struct DiamondBottom : DiamondLeft, DiamondRight { };
 
+struct HookFirst {
+  virtual ~HookFirst() { }
+  virtual int one() { return 1; }
+};
+
+struct HookSecond {
+  virtual ~HookSecond() { }
+  int callHook() { return hook(1); }
+
+protected:
+  virtual int hook(int x) { return x; }
+};
+
+struct HookBoth : HookFirst, HookSecond { };
+struct HookMore : HookBoth { };
+struct HookMost : HookMore { };
+
 class PrivateOverload {
   int value() const { return 1; }
 

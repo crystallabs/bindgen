@@ -17,6 +17,11 @@ classes:
   DiamondLeft: DiamondLeft
   DiamondRight: DiamondRight
   DiamondBottom: DiamondBottom
+  HookFirst: HookFirst
+  HookSecond: HookSecond
+  HookBoth: HookBoth
+  HookMore: HookMore
+  HookMost: HookMost
   PrivateOverload: PrivateOverload
   PrivatePure: PrivatePure
   PrivatePureImpl: PrivatePureImpl

@@ -154,7 +154,7 @@ module Bindgen
         # `wrap_methods` has the overloads a default argument splits a method
         # into, which an `Impl` class of an abstract base needs too.
         list = bases.flat_map do |base, moved|
-          candidates = base.origin.wrap_methods + ancestor_virtuals(base.origin)
+          candidates = base.origin.wrap_methods + ancestor_virtuals(base.origin) + moved_virtuals(base.origin)
           methods = candidates.select do |method|
             if method.virtual?
               known = moved ? known_virtuals : known_public_virtuals
@@ -185,12 +185,23 @@ module Bindgen
 
       # Virtual methods of the wrapped ancestors of *klass* through the first
       # wrapped base, the nearest first, so a Crystal sub-class can override
-      # those declared further up too.  The other bases' methods are moved into
-      # the class which has them as direct base, see `#base_methods`.
+      # those declared further up too.
       private def ancestor_virtuals(klass : Parser::Class) : Array(Parser::Method)
         return [] of Parser::Method unless base = split_bases(klass)[0]
 
-        base.origin.wrap_methods.select(&.virtual?) + ancestor_virtuals(base.origin)
+        base.origin.wrap_methods.select(&.virtual?) + ancestor_virtuals(base.origin) + moved_virtuals(base.origin)
+      end
+
+      # Virtual methods of the further bases of *klass*, as moved into *klass*
+      # by `#base_methods`: `QGraphicsTextItem` inherits those of
+      # `QGraphicsItem` from `QGraphicsObject`, whose second base it is.
+      private def moved_virtuals(klass : Parser::Class) : Array(Parser::Method)
+        split_bases(klass)[1].flat_map do |base|
+          virtuals = base.origin.wrap_methods.select(&.virtual?) + ancestor_virtuals(base.origin) + moved_virtuals(base.origin)
+          virtuals
+            .reject { |method| klass.methods.any?(&.equals_virtually?(method)) }
+            .map { |method| move_method(method, klass.name, base.origin.name) }
+        end
       end
 
       # Adds all conversion methods from *klass* to *bases*.

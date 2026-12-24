@@ -9,6 +9,18 @@ describe "a configuration of class hierarchies" do
         end
       end
 
+      class MoreOverride < Test::HookMore
+        def hook(x : Int32) : Int32
+          super + 41
+        end
+      end
+
+      class MostOverride < Test::HookMost
+        def hook(x : Int32) : Int32
+          super + 51
+        end
+      end
+
       class PrivateOverloadOverride < Test::PrivateOverload
         def value : Int32
           42
@@ -62,6 +74,12 @@ describe "a configuration of class hierarchies" do
 
       it "calls a method inherited twice" do
         Test::DiamondBottom.new.kind.should eq(1)
+      end
+
+      it "overrides the methods of a further base in all sub-classes" do
+        Test::HookMore.new.call_hook.should eq(1)
+        MoreOverride.new.call_hook.should eq(42)
+        MostOverride.new.call_hook.should eq(52)
       end
 
       it "overrides a method next to a private const overload" do
