@@ -10,6 +10,7 @@ module Bindgen
 
         build_aggregate_constructor(klass) if needs_aggregate_constructor?(klass.origin)
         build_default_constructor(klass) if needs_default_constructor?(klass)
+        super # Nested classes
       end
 
       # Builds an argument-less constructor for *klass*.

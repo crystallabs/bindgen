@@ -79,6 +79,11 @@ describe "a configuration of class hierarchies" do
         list.to?(Test::ItemList::Item).try(&.row).should eq(2)
       end
 
+      it "constructs nested classes" do
+        Test::NestingClass::Pair.new(x: 1, y: 2).y.should eq(2)
+        Test::NestingClass::Preset.new.value.should eq(4)
+      end
+
       it "passes copied structures by reference to an override" do
         Test::PointReader.new.call_all.should eq(333)
         ReaderOverride.new.call_all.should eq(456)

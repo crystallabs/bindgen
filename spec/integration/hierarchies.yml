@@ -27,6 +27,9 @@ classes:
   ItemTree::Item: ItemTree::Item
   ItemList: ItemList
   ItemList::Item: ItemList::Item
+  NestingClass: NestingClass
+  NestingClass::Pair: NestingClass::Pair
+  NestingClass::Preset: NestingClass::Preset
   CopiedPoint: CopiedPoint
   PointReader: PointReader
 

@@ -106,6 +106,11 @@ inline ItemBase *ItemBase::make(bool tree) {
   return new ItemList::Item;
 }
 
+struct NestingClass {
+  struct Pair { int x; int y; };
+  struct Preset { int value = 4; };
+};
+
 struct CopiedPoint { int x; int y; };
 
 struct PointReader {
