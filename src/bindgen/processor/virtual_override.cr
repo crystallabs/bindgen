@@ -311,8 +311,25 @@ module Bindgen
       # need the `std::function` wrapped into a `Proc`, the reverse of what
       # the glue does for a call.  It is still called through the wrapper.
       private def overridable?(method : Graph::Method) : Bool
+        return false if (klass = method.parent_class) && implementations(klass.origin, method.origin) > 1
+        # A postfix `operator++` lost the argument which tells it apart
+        return false if method.origin.operator? && method.origin.binding_operator_name.in?("post_succ", "post_pred")
+
         method.origin.virtual? && !method.origin.final? &&
           method.origin.arguments.none?(&.std_function?)
+      end
+
+      # The number of implementations in *klass* a sub-class overrides with *method*: more
+      # than one if several bases have one, which *klass* doesn't override.
+      # An override in the shadow class would replace all by the first.
+      private def implementations(klass : Parser::Class, method : Parser::Method) : Int32
+        own = klass.methods.find { |m| m.virtual? && m.equals_virtually?(method) }
+        return own.pure? ? 0 : 1 if own
+
+        klass.bases.sum do |base|
+          base_klass = class_by_name?(base.name)
+          base_klass && !base.virtual? ? implementations(base_klass, method) : 0
+        end
       end
 
       # Checks if *method* was overriden privately by *klass*, or by a wrapped
@@ -615,8 +632,7 @@ module Bindgen
 
           @klass.nodes.each do |node|
             next unless node.is_a?(Graph::Method)
-            next if !node.origin.virtual? || node.origin.final?
-            list << node if node.origin.arguments.none?(&.std_function?)
+            list << node if @table.fields.has_key?(node.mangled_name)
           end
 
           list
