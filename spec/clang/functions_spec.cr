@@ -221,4 +221,20 @@ describe "clang tool functions feature" do
       ],
     )
   end
+
+  it "exports only functions which can be called" do
+    clang_tool(
+      <<-CPP,
+        struct Widget { int getSize(); static int getCount(); };
+        inline int Widget::getSize() { return 1; }
+        inline int Widget::getCount() { return 1; }
+        template<typename T> T getAny(T value) { return value; }
+        template<> inline int getAny(int value) { return value; }
+        int getDeleted(double) = delete;
+        int getThis();
+        CPP
+      "-f 'get.*'",
+      functions: [{name: "getThis"}],
+    )
+  end
 end

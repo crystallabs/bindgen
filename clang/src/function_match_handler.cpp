@@ -15,7 +15,15 @@ bool FunctionMatchHandler::isActive() {
 
 void FunctionMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResult &result) {
 	const clang::FunctionDecl *func = result.Nodes.getNodeAs<clang::FunctionDecl>("functionDecl");
-	if (func) runOnFunction(func);
+	if (!func) return;
+
+	// A method defined out of its class isn't a function, a template has no
+	// concrete signature, and a deleted function can't be called.
+	if (llvm::isa<clang::CXXMethodDecl>(func)) return;
+	if (func->isTemplated() || func->getTemplatedKind() != clang::FunctionDecl::TK_NonTemplate) return;
+	if (func->isDeleted()) return;
+
+	runOnFunction(func);
 }
 
 bool FunctionMatchHandler::isFunctionInteresting(const std::string &name) const {
