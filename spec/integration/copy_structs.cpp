@@ -163,6 +163,31 @@ int packed_size() { return sizeof(Packed); }
 int packed_offset_i() { return offsetof(Packed, i); }
 int packed_offset_p() { return offsetof(Packed, p); }
 int packed_member_size() { return sizeof(PackedMember); }
+
+// Inlined, the anonymous structure keeps its own alignment and padding.
+struct PaddedInline {
+  char a;
+  struct {
+    int b;
+    char c;
+  };
+  char d;
+};
+
+struct PaddedMember {
+  char a;
+  alignas(8) int b;
+};
+
+struct alignas(16) PaddedEnd {
+  int a;
+};
+
+PaddedInline padded_inline() { PaddedInline v; v.a = 1; v.b = 2; v.c = 3; v.d = 4; return v; }
+PaddedMember padded_member() { PaddedMember v; v.a = 1; v.b = 2; return v; }
+int padded_inline_size() { return sizeof(PaddedInline); }
+int padded_member_size() { return sizeof(PaddedMember); }
+int padded_end_size() { return sizeof(PaddedEnd); }
 int packed_sum(Packed value) { return value.c + value.i + value.p.x + value.p.y; }
 
 class Props {

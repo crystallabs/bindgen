@@ -109,6 +109,22 @@ describe "copied structure functionality" do
         end
       end
 
+      context "padded structures" do
+        it "lays them out like C++" do
+          sizeof(Test::Binding::PaddedInline).should eq(Test::Funcs.padded_inline_size)
+          sizeof(Test::Binding::PaddedMember).should eq(Test::Funcs.padded_member_size)
+          sizeof(Test::Binding::PaddedEnd).should eq(Test::Funcs.padded_end_size)
+        end
+
+        it "returns them by value" do
+          inlined = Test::Funcs.padded_inline
+          {inlined.a, inlined.b, inlined.c, inlined.d}.should eq({1, 2, 3, 4})
+
+          member = Test::Funcs.padded_member
+          {member.a, member.b}.should eq({1, 2})
+        end
+      end
+
       context "packed structures" do
         it "lays them out like C++" do
           sizeof(Test::Binding::Packed).should eq(Test::Funcs.packed_size)

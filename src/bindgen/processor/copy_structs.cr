@@ -170,6 +170,7 @@ module Bindgen
         calls = {} of String => Call::Result
         layout = Layout.new
         add_fields_to_graph(klass, klass, calls, layout, 0_i64)
+        pad_end(klass, calls, layout)
 
         if (end_bits = layout.end_bits) && end_bits > klass.byte_size * 8
           raise "Can't copy structure of class #{klass.name.inspect}: " \
@@ -205,7 +206,11 @@ module Bindgen
 
           if field_klass && inlinable
             add_fields_to_graph(root_klass, field_klass.origin, calls, layout, offset || base)
+            if offset && (size = field.bit_size) && !klass.cpp_union?
+              pad_up_to(offset + size, calls, layout) # Its padding at the end
+            end
           else
+            align_field(root_klass, field, offset, calls, layout) unless klass.cpp_union?
             result = lib_struct_field(klass, field, pass.to_binding(field))
             var_name = argument.name(field.crystal_name, calls.size)
             calls[var_name] = result
@@ -215,6 +220,68 @@ module Bindgen
           layout.end_bits = offset && size && offset + size
           index += 1
         end
+      end
+
+      # Pads the `lib struct` if Crystal would place *field* before its C++
+      # *offset*, as an `alignas` or an inlined structure moved it.
+      private def align_field(klass, field, offset, calls, layout)
+        return if klass.packed?
+        return unless offset && (end_bits = layout.end_bits)
+
+        align = alignment(field)
+        return if (end_bits + align - 1) // align * align == offset
+        pad_up_to(offset, calls, layout) if offset % align == 0
+      end
+
+      # Pads the `lib` type if Crystal would make it smaller than *klass*.
+      private def pad_end(klass, calls, layout)
+        size = klass.byte_size * 8_i64
+        return if size == 0 || klass.packed?
+
+        align = class_alignment(klass)
+        if klass.cpp_union?
+          largest = klass.fields.reject(&.static?).max_of { |f| f.bit_size || return }
+          return if (largest + align - 1) // align * align >= size
+          layout.end_bits = 0_i64
+        elsif end_bits = layout.end_bits
+          return if (end_bits + align - 1) // align * align >= size
+        end
+
+        pad_up_to(size, calls, layout)
+      end
+
+      # Adds padding up to the bit *offset*, if there's room.
+      private def pad_up_to(offset, calls, layout)
+        return unless end_bits = layout.end_bits
+        bytes = (offset - end_bits) // 8
+        return if bytes <= 0
+
+        type = Parser::Type.new(
+          base_name: "uint8_t", full_name: "uint8_t", const: false, reference: false,
+          pointer: 0, builtin: true, extents: [bytes.to_u64],
+        )
+
+        add_storage(calls, "_pad", type, "UInt8")
+        layout.end_bits = offset
+      end
+
+      # The alignment of *field* in a `lib struct`, in bits.
+      private def alignment(field) : Int64
+        return 64_i64 if field.pointer > field.extents.size || field.reference?
+
+        if klass = @db[field]?.try(&.graph_node).as?(Graph::Class)
+          return class_alignment(klass.origin)
+        end
+
+        size = field.bit_size || 8_i64
+        elements = field.extents.product(1_u64)
+        elements > 0 ? {size // elements.to_i64, 8_i64}.max : 8_i64
+      end
+
+      # :ditto:
+      private def class_alignment(klass : Parser::Class) : Int64
+        return 8_i64 if klass.packed?
+        klass.fields.reject(&.static?).max_of? { |field| alignment(field) } || 8_i64
       end
 
       # The unsigned Crystal type and C++ type storing the bit-field *field*.

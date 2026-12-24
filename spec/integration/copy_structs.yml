@@ -19,9 +19,13 @@ classes:
   PlainPoint: PlainPoint
   Packed: Packed
   PackedMember: PackedMember
+  PaddedInline: PaddedInline
+  PaddedMember: PaddedMember
+  PaddedEnd: PaddedEnd
 
 functions:
   "packed_(.*)": { destination: "Funcs", name: "packed_\\1" }
+  "padded_(.*)": { destination: "Funcs", name: "padded_\\1" }
 
 types:
   Point: { copy_structure: true, generate_binding: false, generate_wrapper: false }
@@ -39,3 +43,6 @@ types:
   PlainPoint: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   Packed: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   PackedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false }
+  PaddedInline: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
+  PaddedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
+  PaddedEnd: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
