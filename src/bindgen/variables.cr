@@ -19,8 +19,8 @@ module Bindgen
       # Hack, Crystal doesn't like a NEWLINE here.
       "architecture" => "" \
         {% if flag?(:aarch64) %} "aarch64",
+        {% elsif flag?(:armhf) %} "armhf", # Has the flag `arm` too
         {% elsif flag?(:arm) %} "arm",
-        {% elsif flag?(:armhf) %} "armhf",
         {% elsif flag?(:i686) %} "i686",
         {% elsif flag?(:x86_64) %} "x86_64",
         {% else %} "unknown",
