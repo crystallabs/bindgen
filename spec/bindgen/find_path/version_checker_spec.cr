@@ -66,6 +66,18 @@ describe Bindgen::FindPath::VersionChecker do
 
       subject.best_candidate.should eq("tool-1.0")
     end
+
+    it "compares versions by number" do
+      {highest: "tool-10.0", lowest: "tool-9.0"}.each do |prefer, expected|
+        config = Bindgen::FindPath::VersionCheck.from_yaml("prefer: #{prefer}")
+        checker = Bindgen::FindPath::VersionChecker.new(config)
+        checker.check("tool-9.0")
+        checker.check("tool-10.0")
+
+        checker.best_candidate.should eq(expected)
+        checker.sorted_candidates.first.last.should eq(expected)
+      end
+    end
   end
 
   context "fallback: Fail (implicit)" do

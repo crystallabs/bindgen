@@ -20,7 +20,7 @@ module Bindgen
       # Returns the list of sorted candidates, from the best candidate first
       # down to worse candidates.
       def sorted_candidates : Array({String, String})
-        list = @candidates.sort_by!(&.first)
+        list = sort_candidates
 
         if @config.prefer.lowest?
           list
@@ -31,7 +31,7 @@ module Bindgen
 
       # Returns the best checked candidate
       def best_candidate : String?
-        @candidates.sort_by!(&.first)
+        sort_candidates
 
         tuple = if @config.prefer.lowest?
                   @candidates.first?
@@ -66,6 +66,19 @@ module Bindgen
         # Accept!
         @candidates << {version_string, path}
         true
+      end
+
+      # Sorts the candidates by version, the lowest first: `9.0` before `10.0`.
+      private def sort_candidates : Candidates
+        @candidates.sort! { |a, b| compare_versions(a.first, b.first) }
+      end
+
+      private def compare_versions(a : String, b : String) : Int32
+        return 0 if a == b
+        return -1 if a == LOWEST_POSSIBLE || b == HIGHEST_POSSIBLE
+        return 1 if a == HIGHEST_POSSIBLE || b == LOWEST_POSSIBLE
+
+        GenericVersion.parse(a) <=> GenericVersion.parse(b)
       end
 
       private def fallback_version : String?
