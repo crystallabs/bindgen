@@ -24,19 +24,20 @@ module Bindgen
         Log.info &.emit "new runner", binary_path: @binary_path
       end
 
-      # Arguments for the tool binary
+      # Arguments for the tool binary, quoted for the shell.  The configured
+      # `flags` and `defines` are passed verbatim.
       def arguments(input_file)
         classes = @classes.flat_map { |x| ["-c", Process.quote(x)] }
-        enums = @enums.flat_map { |x| ["-e", "#{x}"] }
+        enums = @enums.flat_map { |x| ["-e", Process.quote(x)] }
         member_functions = @member_functions.flat_map { |x| ["-F", Process.quote(x)] }
         flags = @config.flags.map { |x| Util.template(x, replacement: nil) }
         flags << "-fparse-all-comments" if @config.all_comments?
         defines = @config.defines.map { |x| "-D#{x}" }
-        includes = template_include_paths.map { |x| "-I#{x}" }
-        macros = ["-m", @macros.join('|').inspect]
-        functions = ["-f", @functions.join('|').inspect]
+        includes = template_include_paths.map { |x| Process.quote("-I#{x}") }
+        macros = ["-m", Process.quote(@macros.join('|'))]
+        functions = ["-f", Process.quote(@functions.join('|'))]
 
-        [input_file] + classes + enums + member_functions + macros + functions + ["--"] + flags + defines + includes
+        [Process.quote(input_file)] + classes + enums + member_functions + macros + functions + ["--"] + flags + defines + includes
       end
 
       # Calls the clang tool and returns its output as string.
@@ -44,7 +45,7 @@ module Bindgen
         Log.info { "start" }
         generate_source_file do |file|
           binary_path = File.expand_path Util.template(@binary_path, replacement: nil)
-          command = "#{binary_path} #{arguments(file).join(" ")}"
+          command = "#{Process.quote(binary_path)} #{arguments(file).join(" ")}"
           Log.trace { "Runner command: #{command}" }
           puts "Runner command: #{command}" if ENV["VERBOSE"]?
           result = `#{command}`
