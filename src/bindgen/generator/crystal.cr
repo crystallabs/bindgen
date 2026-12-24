@@ -328,10 +328,11 @@ module Bindgen
       private def qualify_hidden_types(code : String) : String
         return code if @hidden_types.empty?
 
-        # Neither parts of a path nor names of arguments, `Item: 1`.  Those in
-        # strings too: the argument types of virtual methods are, for the glue
-        # to compare them with the ones of an override.
-        code.gsub(/(?<![\w:@$])[A-Z]\w*(?!\w|:(?!:))/) { |name| @hidden_types[name]? || name }
+        # Neither parts of a path nor names of arguments, `Item: 1`, nor the
+        # default of an argument, if it's a string or a list of flags.  Those in
+        # other strings too: the argument types of virtual methods are, for the
+        # glue to compare them with the ones of an override.
+        code.gsub(/ = "(?:[^"\\]|\\.)*"|\.flags\([^)]*\)|(?<![\w:@$])[A-Z]\w*(?!\w|:(?!:))/) { |name| @hidden_types[name]? || name }
       end
 
       def visit_constant(constant)

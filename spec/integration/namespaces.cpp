@@ -2,6 +2,8 @@
 // must be defined after its superclass, so some namespaces have to be reopened
 // in Crystal (#89).
 
+#include <string>
+
 namespace N {
   struct A {
     int a() { return 1; }
@@ -70,3 +72,16 @@ struct Host {
   Kind kind() const { return Other; }
 };
 
+// Names of global types, which nested ones hide, in strings and lists of flags.
+struct Item { int y = 3; };
+
+struct Hiding {
+  struct Item { int x; };
+  enum Find { FindItem = 1, FindGroup = 2, FindOther = 4 };
+
+  std::string text(std::string a = "Item and Find") { return a; }
+  int find(Find a = (Find)(FindItem | FindGroup)) { return a; }
+  int nested(Item *item) { return item->x; }
+};
+
+enum Find { FindNothing = 7 };

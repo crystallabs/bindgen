@@ -42,6 +42,11 @@ describe "namespaced class hierarchies" do
         Test::LowerCase::Shape.new.twice.should eq(0)
         Triangle.new.twice.should eq(6)
       end
+
+      it "keeps the names of hidden types in default arguments" do
+        Test::Hiding.new.text.should eq("Item and Find")
+        Test::Hiding.new.find.should eq(3)
+      end
     end
   end
 end

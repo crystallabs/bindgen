@@ -3,6 +3,9 @@
 # Uses the default processor pipeline.
 
 classes:
+  Item: Item
+  Hiding: Hiding
+  Hiding::Item: Hiding::Item
   Guest: Host::Guest # Before its Crystal parent
   Host: Host
   N::A: N::A
@@ -17,4 +20,6 @@ classes:
   lower_case::shape: LowerCase::Shape
 
 enums:
+  Find: Find
+  Hiding::Find: { destination: Hiding::Find, flags: true }
   Host::Kind: Host::Kind
