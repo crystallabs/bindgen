@@ -681,21 +681,21 @@ BINDGEN_QT_C void bindgen_qt_activate(QObject *sender, BindgenQtMetaObject *meta
   argv[0] = nullptr; // No result
 
   // `argv` points into these: They must not grow beyond the space reserved.
-  std::vector<QString> strings;
-  std::vector<QByteArray> bytes;
+  QVarLengthArray<QString, 4> strings;
+  QVarLengthArray<QByteArray, 4> bytes;
 
   for (int i = 0; i < count; ++i) {
     switch (args[i].kind) {
     case 1: {
       const CrystalString *s = static_cast<const CrystalString *>(args[i].pointer);
-      if (strings.empty()) strings.reserve(static_cast<size_t>(count));
+      if (strings.empty()) strings.reserve(count);
       strings.push_back(QString::fromUtf8(s->ptr, static_cast<int>(s->size)));
       argv[i + 1] = &strings.back();
       break;
     }
     case 2: {
       const CrystalString *s = static_cast<const CrystalString *>(args[i].pointer);
-      if (bytes.empty()) bytes.reserve(static_cast<size_t>(count));
+      if (bytes.empty()) bytes.reserve(count);
       bytes.push_back(QByteArray(s->ptr, static_cast<int>(s->size)));
       argv[i + 1] = &bytes.back();
       break;
@@ -705,7 +705,7 @@ BINDGEN_QT_C void bindgen_qt_activate(QObject *sender, BindgenQtMetaObject *meta
     }
   }
 
-  QMetaObject::activate(sender, meta->metaObject(), local, argv.data());
+  QMetaObject::activate(sender, &meta->meta, local, argv.data());
 }
 
 /* Connects the signal at the *signal_index* of *sender*'s meta-object to the
