@@ -153,6 +153,12 @@ describe "C-specific functionality" do
         end
       end
 
+      context "functions with a macro of the same name" do
+        it "calls the function" do
+          Test::Hidden.add(1, 2).should eq(3)
+        end
+      end
+
       context "classes of functions" do
         it "can be called like their structure" do
           stack = Test::Stack.new(3)

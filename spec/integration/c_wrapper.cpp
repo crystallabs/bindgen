@@ -171,6 +171,11 @@ opaque_state *handle_state(opaque_handle *handle) { return reinterpret_cast<opaq
 typedef struct listed_s { int value; } listed_t;
 listed_t *handle_listed(int value) { return new listed_t{value}; }
 
+// Functions hidden by a macro of the same name.  `static` ones are called by a
+// C++ wrapper.
+static int hidden_add_checked(int a, int b) { return a + b + 100; }
+static int hidden_add(int a, int b) { return a + b; }
+#define hidden_add(a, b) (hidden_add_checked(a, b))
 
 string_buffer *buffer_new() { // Constructor
   string_buffer *buf = static_cast<string_buffer *>(malloc(sizeof(string_buffer)));

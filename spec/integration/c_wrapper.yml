@@ -85,6 +85,7 @@ functions:
 
   "inline_(.*)": Inline
   "handle_(.*)": Handles
+  "hidden_(.*)": Hidden # Also macros
 
   # For `Processor::FunctionClass`
   "^stack_(.*)": # Class called like its structure

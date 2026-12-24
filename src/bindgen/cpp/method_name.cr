@@ -78,7 +78,9 @@ module Bindgen
       # Returns the qualified name of a method.
       private def qualified(method)
         if method.class_name == GLOBAL_SCOPE
-          "::#{method.name}"
+          # In parentheses, it isn't replaced by a macro of the same name, like
+          # `#define foo(x) (foo_checked(x))`.
+          "(::#{method.name})"
         else
           "#{method.class_name}::#{method.name}"
         end
