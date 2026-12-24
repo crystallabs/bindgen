@@ -224,6 +224,15 @@ describe Bindgen::TypeDatabase do
     end
   end
 
+  describe Bindgen::TypeDatabase::InstanceVariableConfig do
+    it "sets the given options" do
+      config = Bindgen::TypeDatabase::InstanceVariableConfig.new(rename: "foo", ignore: true, nilable: true)
+      config.rename.should eq("foo")
+      config.ignore.should be_true
+      config.nilable.should be_true
+    end
+  end
+
   describe "TypeConfig#keep_alive" do
     config = Bindgen::TypeDatabase::Configuration.from_yaml(<<-YAML)
       List: { keep_alive: [addWidget, ^insert] }

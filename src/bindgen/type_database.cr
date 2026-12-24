@@ -157,7 +157,7 @@ module Bindgen
       # Whether the null pointer can be assigned to this data member.
       property nilable = false
 
-      def initialize(*, @rename = nil, @ignore = false, nilable = false)
+      def initialize(*, @rename = nil, @ignore = false, @nilable = false)
       end
     end
 
