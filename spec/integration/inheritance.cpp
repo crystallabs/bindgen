@@ -552,3 +552,15 @@ struct FirstOfTwo {
 };
 
 struct OfTwo : FirstOfTwo, Upper { };
+
+// Constructed with a parent, which looks like a copy in Crystal.
+struct TreeItem {
+  TreeItem(int type = 0) : m_parent(nullptr), m_type(type) { }
+  TreeItem(TreeItem *parent, int type = 0) : m_parent(parent), m_type(type) { }
+  bool isChildOf(const TreeItem *parent) const { return parent == m_parent; }
+  int type() const { return m_type; }
+
+private:
+  TreeItem *m_parent;
+  int m_type;
+};

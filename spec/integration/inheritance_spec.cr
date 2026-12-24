@@ -193,6 +193,14 @@ describe "single and multiple inheritance feature" do
         subject.lower_virtual.should eq(8)
         subject.redefined.should eq(2)
       end
+
+      it "prefers a constructor taking a parent to the copy constructor" do
+        root = Test::TreeItem.new(7)
+        child = Test::TreeItem.new(root)
+        child.is_child_of(root).should be_true
+        child.type.should eq(0)
+        Test::TreeItem.new(root, 3).type.should eq(3)
+      end
     end
   end
 end

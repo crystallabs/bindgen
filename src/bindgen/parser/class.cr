@@ -166,9 +166,24 @@ module Bindgen
           end
         end
 
+        # `TreeItem(TreeItem *parent, int type = 0)` takes the same argument in
+        # Crystal as the copy constructor, which would replace it.
+        if list.any? { |method| method.constructor? && takes_other?(method) }
+          list.reject!(&.copy_constructor?)
+        end
+
         # And make sure there are no duplicates, also of methods whose names
         # only differ in C++, like `tryLock` and its alias `try_lock`.
         Util.uniq_by(list) { |a, b| a.equals_except_const?(b) || a.equals_virtually?(b) || a.same_crystal_signature?(b) }
+      end
+
+      # Can the constructor *method* be called with nothing but another object
+      # of this class?
+      private def takes_other?(method : Method) : Bool
+        return false unless first = method.arguments.first?
+
+        first.base_name == name && first.pointer == 1 && !first.reference_to_pointer? &&
+          method.arguments.skip(1).all?(&.has_exposed_default?)
       end
 
       # Yields each wrappable method without any further processing.

@@ -834,8 +834,11 @@ end
 ### §2.5 Constructors
 
 Bindgen copies the non-special constructors of each class to the corresponding
-Crystal wrapper, provided they are accessible and not deleted.  Copy
-constructors and move constructors are not copied.
+Crystal wrapper, provided they are accessible and not deleted.  Move
+constructors are not copied, and neither is the copy constructor if another
+one can be called with just a pointer to an object of the class, like
+`TreeItem(TreeItem *parent, int type = 0)`: both take the same argument in
+Crystal.
 
 ```cpp
 struct Foo {

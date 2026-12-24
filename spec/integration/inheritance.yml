@@ -10,6 +10,7 @@ processors:
   - sanity_check
 
 classes:
+  TreeItem: TreeItem
   Lowest: Lowest
   Aside: Aside
   Lower: Lower
