@@ -29,6 +29,7 @@ private:
 	std::vector<std::unique_ptr<OperatorMatchHandler>> m_operatorHandlers;
 	std::vector<std::unique_ptr<EnumMatchHandler>> m_enumHandlers;
 	std::unique_ptr<FunctionMatchHandler> m_functionHandler;
+	std::vector<std::unique_ptr<clang::ast_matchers::MatchFinder::MatchCallback>> m_dispatchers;
 	Document &m_document;
 	clang::ast_matchers::MatchFinder::MatchFinderOptions m_matchFinderOpts;
 	std::vector<clang::ast_matchers::MatchFinder> m_matchFinders;

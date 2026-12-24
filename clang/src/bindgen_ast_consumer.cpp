@@ -2,6 +2,7 @@
 #include "bindgen_ast_consumer.hpp"
 
 #include "clang/ASTMatchers/ASTMatchersMacros.h"
+#include "llvm/ADT/StringMap.h"
 
 #include "function_match_handler.hpp"
 #include "record_match_handler.hpp"
@@ -20,18 +21,72 @@ AST_MATCHER(clang::FunctionDecl, isOverloadedOperator) {
 	return oo != clang::OO_None && oo != clang::OO_Comma && oo != clang::OO_ArrowStar;
 }
 
-// Matches a type registered as *name*, see `TypeHelper::registerTypeName`.
-// Checked when matching, so it sees the names registered by then.
-AST_MATCHER_P(clang::QualType, isRegisteredAs, std::string, name) {
-	auto registered = TypeHelper::registeredTypeName(Node);
-	return registered && *registered == name;
-}
-
 // Anchors the configured *name* in the global scope, as `hasName("Node")`
 // matches `List::Node` too.
 static std::string anchored(const std::string &name) {
 	return name.compare(0, 2, "::") == 0 ? name : "::" + name;
 }
+
+// Passes a declaration on to the handler of the name it's configured under.
+// A matcher per name would try each of them on every declaration.
+template< typename Handler >
+class NameDispatcher : public clang::ast_matchers::MatchFinder::MatchCallback {
+public:
+	void add(const std::string &name, Handler *handler) {
+		std::string full = anchored(name);
+		this->m_byName[llvm::StringRef(full).rsplit("::").second].emplace_back(full, handler);
+	}
+
+	void run(const clang::ast_matchers::MatchFinder::MatchResult &result) override {
+		for (const auto &node : result.Nodes.getMap()) {
+			dispatch(node.second.template get<clang::NamedDecl>(), result);
+		}
+	}
+
+protected:
+	// `hasName` decides about the few candidates of the same unqualified name.
+	void dispatch(const clang::NamedDecl *decl, const clang::ast_matchers::MatchFinder::MatchResult &result) {
+		using namespace clang::ast_matchers;
+		if (!decl || !decl->getIdentifier()) return;
+
+		auto it = this->m_byName.find(decl->getName());
+		if (it == this->m_byName.end()) return;
+
+		for (const auto &candidate : it->second) {
+			if (!match(namedDecl(hasName(candidate.first)), *decl, *result.Context).empty())
+				candidate.second->run(result);
+		}
+	}
+
+private:
+	llvm::StringMap<std::vector<std::pair<std::string, Handler *>>> m_byName; // By unqualified name
+};
+
+// Passes a free function on to the handler of the class of its first parameter,
+// by reference or by value like in `friend bool operator==(QDate lhs, QDate rhs)`.
+class OperatorDispatcher : public NameDispatcher<OperatorMatchHandler> {
+public:
+	void add(const std::string &name, OperatorMatchHandler *handler) {
+		this->m_registered[name] = handler;
+		if (!RecordMatchHandler::isInstantiation(name)) NameDispatcher::add(name, handler);
+	}
+
+	void run(const clang::ast_matchers::MatchFinder::MatchResult &result) override {
+		const auto *func = result.Nodes.getNodeAs<clang::FunctionDecl>("operatorDecl");
+		clang::QualType type = func->getParamDecl(0)->getType().getNonReferenceType();
+
+		// An instantiation is known by the name `gatherInstantiations` registered.
+		if (auto name = TypeHelper::registeredTypeName(type)) {
+			auto it = this->m_registered.find(*name);
+			if (it != this->m_registered.end()) return it->second->run(result);
+		}
+
+		dispatch(type->getAsCXXRecordDecl(), result);
+	}
+
+private:
+	std::map<std::string, OperatorMatchHandler *> m_registered;
+};
 
 BindgenASTConsumer::BindgenASTConsumer(Document &doc)
 	: m_functionHandler(nullptr), m_document(doc)
@@ -51,38 +106,40 @@ clang::ast_matchers::MatchFinder BindgenASTConsumer::makeBasicMatchFinder() {
 
 	MatchFinder finder {this->m_matchFinderOpts};
 
+	auto classes = std::make_unique<NameDispatcher<RecordMatchHandler>>();
 	for (const std::string &className : ClassList) {
 		auto handler = std::make_unique<RecordMatchHandler>(m_document, className);
 
 		// Instantiations can't be matched by name, see `gatherInstantiations`.
 		// A typedef of one is matched by nothing, and is found there too.
 		if (!RecordMatchHandler::isInstantiation(className)) {
-			DeclarationMatcher classMatcher = cxxRecordDecl(isDefinition(), hasName(anchored(className))).bind("recordDecl");
-			finder.addMatcher(classMatcher, handler.get());
+			classes->add(className, handler.get());
 		}
 
 		this->m_classHandlers.push_back(std::move(handler));
 	}
 
-	if (FunctionMatchHandler::isActive()) {
-		DeclarationMatcher funcMatcher = functionDecl(unless(hasParent(cxxRecordDecl()))).bind("functionDecl");
+	finder.addMatcher(cxxRecordDecl(isDefinition()).bind("recordDecl"), classes.get());
+	this->m_dispatchers.push_back(std::move(classes));
 
+	if (FunctionMatchHandler::isActive()) {
 		auto handler = std::make_unique<FunctionMatchHandler>(m_document);
 
-		finder.addMatcher(funcMatcher, handler.get());
+		finder.addMatcher(functionDecl(unless(cxxMethodDecl())).bind("functionDecl"), handler.get());
 		this->m_functionHandler = std::move(handler);
 	}
 
+	auto enums = std::make_unique<NameDispatcher<EnumMatchHandler>>();
 	for (const std::string &enumName : EnumList) {
-		DeclarationMatcher enumMatcher = enumDecl(hasName(anchored(enumName))).bind("enumDecl");
-		DeclarationMatcher typedefMatcher = typedefNameDecl(hasName(anchored(enumName))).bind("typedefNameDecl");
-
 		auto handler = std::make_unique<EnumMatchHandler>(m_document, enumName);
 
-		finder.addMatcher(enumMatcher, handler.get());
-		finder.addMatcher(typedefMatcher, handler.get());
+		enums->add(enumName, handler.get());
 		this->m_enumHandlers.push_back(std::move(handler));
 	}
+
+	finder.addMatcher(enumDecl().bind("enumDecl"), enums.get());
+	finder.addMatcher(typedefNameDecl().bind("typedefNameDecl"), enums.get());
+	this->m_dispatchers.push_back(std::move(enums));
 
 	return finder;
 }
@@ -92,44 +149,30 @@ clang::ast_matchers::MatchFinder BindgenASTConsumer::makeDependentMatchFinder() 
 
 	MatchFinder finder {this->m_matchFinderOpts};
 
+	auto operators = std::make_unique<OperatorDispatcher>();
 	for (const std::string &className : ClassList) {
-		// The first parameter is the class, by reference or by value like in
-		// `friend bool operator==(QDate lhs, QDate rhs)`.  A plain name may
-		// turn out to be a typedef of an instantiation, registered under the
-		// name by `gatherInstantiations`, so both are tried.
-		clang::ast_matchers::internal::Matcher<clang::QualType> selfType = RecordMatchHandler::isInstantiation(className)
-			? clang::ast_matchers::internal::Matcher<clang::QualType>(qualType(anyOf(
-				references(qualType(isRegisteredAs(className))),
-				isRegisteredAs(className))))
-			: clang::ast_matchers::internal::Matcher<clang::QualType>(qualType(anyOf(
-				references(qualType(isRegisteredAs(className))),
-				isRegisteredAs(className),
-				references(cxxRecordDecl(hasName(anchored(className)))),
-				hasUnqualifiedDesugaredType(recordType(hasDeclaration(cxxRecordDecl(hasName(anchored(className)))))))));
-		auto self = hasType(selfType);
-
 		auto handler = std::make_unique<OperatorMatchHandler>(m_document, className);
 
-		DeclarationMatcher operatorMatcher = functionDecl(
-			isOverloadedOperator(),
-			unless(cxxMethodDecl()),
-			hasParameter(0, self)).bind("operatorDecl");
-		finder.addMatcher(operatorMatcher, handler.get());
-
-		// Free functions configured in `member_functions`, like `qHash`, are
-		// bound as methods of the class of their first parameter, like the
-		// operators above.
-		if (!MemberFunctionList.empty()) {
-			std::vector<llvm::StringRef> names(MemberFunctionList.begin(), MemberFunctionList.end());
-			DeclarationMatcher memberFunctionMatcher = functionDecl(
-				hasAnyName(names),
-				unless(cxxMethodDecl()),
-				hasParameter(0, self)).bind("operatorDecl");
-			finder.addMatcher(memberFunctionMatcher, handler.get());
-		}
-
+		operators->add(className, handler.get());
 		this->m_operatorHandlers.push_back(std::move(handler));
 	}
+
+	finder.addMatcher(functionDecl(
+		isOverloadedOperator(),
+		unless(cxxMethodDecl()),
+		hasParameter(0, anything())).bind("operatorDecl"), operators.get());
+
+	// Free functions configured in `member_functions`, like `qHash`, are bound
+	// as methods of the class of their first parameter, like the operators above.
+	if (!MemberFunctionList.empty()) {
+		std::vector<llvm::StringRef> names(MemberFunctionList.begin(), MemberFunctionList.end());
+		finder.addMatcher(functionDecl(
+			hasAnyName(names),
+			unless(cxxMethodDecl()),
+			hasParameter(0, anything())).bind("operatorDecl"), operators.get());
+	}
+
+	this->m_dispatchers.push_back(std::move(operators));
 
 	return finder;
 }
