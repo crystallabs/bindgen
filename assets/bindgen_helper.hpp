@@ -668,6 +668,7 @@ extern "C" __attribute__((weak)) void bindgen_destroy_pending() {
 template <typename T>
 struct CrystalGCCleanupWrapper: public BindgenGCObject, public T, public gc_cleanup
 {
+  using gc::operator new; // `T` may have its own
   using T::T;
 
   // Copy constructors aren't inherited.
