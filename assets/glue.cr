@@ -632,8 +632,11 @@ module BindgenHelper
       self
     end
 
-    # Adds all *elements* at the end of the container, retaining their order.
+    # Adds all *values* at the end of the container, retaining their order.
     def concat(values : Enumerable(T)) : self
+      # Appending the container to itself would never reach its end
+      return concat(values.to_a) if values.is_a?(Reference) && values.same?(self)
+
       values.each { |v| push(v) }
       self
     end

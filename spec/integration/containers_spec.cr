@@ -54,6 +54,11 @@ describe "container instantiation feature" do
           seen.sort.should eq([0, 2, 4])
         end
 
+        it "appends a list to itself" do
+          list = Test::Containers.new.to_std_vector_int
+          list.concat(list).to_a.should eq([4, 5, 4, 5])
+        end
+
         it "takes any Enumerable as argument" do
           Test::Containers.new.sum_set([1, 2, 3, 3]).should eq(6)
           Test::Containers.new.sum_set(Set{4, 5}).should eq(9)
