@@ -37,6 +37,9 @@ module Bindgen
       private def store_additional_variables(candidates)
         if variable_name = @version_check.variable
           candidates.first?.try do |version, _|
+            # Accepted without a version by the `fallback`: there's none to store.
+            next if version.in?(VersionChecker::LOWEST_POSSIBLE, VersionChecker::HIGHEST_POSSIBLE)
+
             @additional_variables = {variable_name => version}
           end
         end

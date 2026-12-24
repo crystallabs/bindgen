@@ -49,5 +49,16 @@ describe Bindgen::FindPath::VersionedMatchFinder do
         subject.additional_variables.should be_nil
       end
     end
+
+    context "if a candidate without a version was accepted" do
+      it "doesn't set the variable" do
+        config = Bindgen::FindPath::VersionCheck.from_yaml("{ variable: FOO_VER, fallback: Accept }")
+        subject = Bindgen::FindPath::VersionedMatchFinder.new(["tool"], config)
+
+        subject.each { }
+
+        subject.additional_variables.should be_nil
+      end
+    end
   end
 end
