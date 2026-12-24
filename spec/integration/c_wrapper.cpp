@@ -92,6 +92,27 @@ int thing_decrement_one(int v) { return v - 1; }
 // Those have no symbol, and are called by a C++ wrapper.
 static inline int inline_static(int v) { return v * 2; }
 inline int inline_only(int v) { return v * 3; }
+
+// A structure and its class of the same name.
+struct Stack { int size; };
+Stack *stack_new(int size) { return new Stack{size}; }
+void stack_free(Stack *stack) { delete stack; }
+int stack_size(const Stack *stack) { return stack->size; }
+int use_stack(const Stack *stack) { return stack->size * 10; }
+
+// Classes of the same name in different modules, one inheriting from the other.
+struct plain_node { int id; };
+plain_node *plain_node_new() { return new plain_node{1}; }
+void plain_node_free(plain_node *node) { delete node; }
+int plain_node_id(const plain_node *node) { return node->id; }
+
+struct named_node { plain_node base; int name; };
+named_node *named_node_new() { return new named_node{{2}, 3}; }
+void named_node_free(named_node *node) { delete node; }
+int named_node_name(const named_node *node) { return node->name; }
+
+plain_node *use_make_node() { return new plain_node{4}; }
+int use_node(const plain_node *node) { return node->id * 10; }
 } // extern "C"
 
 // Functions in a namespace.  Their qualified name is `storage::read_one`.

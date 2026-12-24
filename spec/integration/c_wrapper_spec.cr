@@ -146,6 +146,26 @@ describe "C-specific functionality" do
         end
       end
 
+      context "classes of functions" do
+        it "can be called like their structure" do
+          stack = Test::Stack.new(3)
+          stack.size.should eq(3)
+          Test::Use.stack(stack).should eq(30)
+        end
+
+        it "can be in modules, and inherit from each other" do
+          Test::Plain::Node.new.id.should eq(1)
+
+          node = Test::Named::Node.new
+          node.should be_a(Test::Plain::Node)
+          node.name.should eq(3)
+          node.id.should eq(2)
+          Test::Use.node(node).should eq(20)
+          Test::Use.make_node.should be_a(Test::Plain::Node)
+          Test::Use.make_node.id.should eq(4)
+        end
+      end
+
       context "functions with individual nesting" do
         it "maps them accordingly" do
           Test::Funcs::Increment.one(5).should eq(6)

@@ -20,10 +20,15 @@ module Bindgen
         builder = Graph::Builder.new(@db)
         parent, local_name = builder.parent_and_local_name(root, Graph::Path.from(config.destination))
 
-        klass = build_class(local_name, config, wrapper, list)
+        local_name = local_name.camelcase
+
+        # The class is known by its path, which tells `Foo::Buffer` and
+        # `Bar::Buffer` apart.
+        path = parent.full_path.skip(1).map(&.name) << local_name
+        klass = build_class(path.join("::"), config, wrapper, list)
 
         graph_class = Graph::Class.new(
-          name: local_name.camelcase,
+          name: local_name,
           origin: klass,
           parent: parent,
         )
@@ -116,7 +121,7 @@ module Bindgen
         end
 
         Parser::Class.new(
-          name: Graph::Path.from(name).last_part,
+          name: name,
           has_default_constructor: has_default_constructor?(wrapper.constructors, list),
           has_copy_constructor: false,
           methods: classify_methods(wrapper, config, list),
@@ -163,13 +168,14 @@ module Bindgen
       end
 
       private def add_type_rules(klass : Graph::Class, structure)
-        rules = @db.get_or_add(klass.name)
-        rules.crystal_type ||= klass.name
+        name = klass.origin.name
+        rules = @db.get_or_add(name)
+        rules.crystal_type ||= name
         rules.binding_type ||= structure.camelcase
         rules.cpp_type ||= structure
         rules.graph_node = klass
 
-        @db.add_alias(structure, klass.name)
+        @db.add_alias(structure, name) unless structure == name
       end
     end
   end

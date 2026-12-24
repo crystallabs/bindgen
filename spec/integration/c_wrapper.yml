@@ -75,6 +75,20 @@ functions:
   "inline_(.*)": Inline
 
   # For `Processor::FunctionClass`
+  "^stack_(.*)": # Class called like its structure
+    destination: Stack
+    class: { structure: Stack, constructors: [ stack_new ], destructor: stack_free }
+  "^plain_node_(.*)": # Classes of the same name in modules
+    destination: Plain::Node
+    class: { structure: plain_node, constructors: [ plain_node_new ], destructor: plain_node_free }
+  "^named_node_(.*)":
+    destination: Named::Node
+    class:
+      structure: named_node
+      inherit_from: Plain::Node
+      constructors: [ named_node_new ]
+      destructor: named_node_free
+  "^use_(.*)": Use # Functions using these classes
   "buffer_(.*)": # Simple class
     destination: Buffer
     class:
