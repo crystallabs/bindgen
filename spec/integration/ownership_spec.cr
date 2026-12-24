@@ -472,6 +472,21 @@ describe "keeping objects passed to C++ alive" do
           finalized_elsewhere.should be_true
         end
 
+        it "destroys a result by value finalized in another thread in the main thread" do
+          alive = Test::Token.alive
+          leaving { Test::Token.make(1) }
+
+          finalized_elsewhere = false
+          50.times do
+            Thread.new { collect_garbage }.join
+            finalized_elsewhere = Test::Token.alive == alive + 1
+            Test::BindgenHelper.destroy_pending
+            break if Test::Token.alive == alive
+          end
+          Test::Token.alive.should eq(alive)
+          finalized_elsewhere.should be_true
+        end
+
         it "ignores nil" do
           Test::BindgenHelper.keep_alive(nil).should be_nil
         end

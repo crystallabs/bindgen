@@ -756,7 +756,7 @@ struct BindgenQtValueHeader {
 const size_t BindgenQtValueOffset = 16;
 static_assert(sizeof(BindgenQtValueHeader) <= BindgenQtValueOffset, "the header must fit in front of the value");
 
-static void GC_CALLBACK bindgen_qt_destruct_value(void *object, void *) {
+static void bindgen_qt_destroy_value(void *object) {
   auto *header = static_cast<BindgenQtValueHeader *>(object);
   void *value = static_cast<char *>(object) + BindgenQtValueOffset;
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -764,6 +764,16 @@ static void GC_CALLBACK bindgen_qt_destruct_value(void *object, void *) {
 #else
   QMetaType::destruct(header->type, value);
 #endif
+}
+
+static void GC_CALLBACK bindgen_qt_destruct_value(void *object, void *) {
+  if (!bindgen_in_main_thread()) {
+    bindgen_defer_destruction(object, bindgen_qt_destroy_value);
+    return;
+  }
+
+  bindgen_destroy_pending();
+  bindgen_qt_destroy_value(object);
 }
 
 /* A copy of the value of *type*, a name `QMetaType` knows, at *source*, in a

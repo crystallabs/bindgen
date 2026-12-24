@@ -27,6 +27,8 @@ classes:
   Second: Second
   Dual: Dual
   Allocation: Allocation
+  Token: Token
+  TokenBox: TokenBox
 
 types:
   Inner:

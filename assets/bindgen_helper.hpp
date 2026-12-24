@@ -748,8 +748,20 @@ using CrystalGCWrapper = typename std::conditional<
 
 template <typename T>
 struct BindgenGCFinalizer {
-  static void GC_CALLBACK run(void *object, void *) {
+  static void destroy(void *object) {
     static_cast<T *>(object)->~T();
+  }
+
+  // Destroys the object in the main thread only, like a
+  // `CrystalGCCleanupWrapper`.
+  static void GC_CALLBACK run(void *object, void *) {
+    if (!bindgen_in_main_thread()) {
+      bindgen_defer_destruction(object, destroy);
+      return;
+    }
+
+    bindgen_destroy_pending();
+    destroy(object);
   }
 
   static GCCleanUpFunc get(std::true_type /* trivially destructible */) {

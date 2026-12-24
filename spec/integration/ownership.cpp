@@ -185,6 +185,39 @@ bool Layout::atBase(VirtualDependent *) { return false; }
 bool Layout::isBindingObject(Dependent *) { return false; }
 #endif
 
+// Has no virtual destructor, and is returned by value too: `delete` destroys it
+// without telling the wrapper around it.
+struct Token {
+  Token(int id) : id_(id) { ++alive_; }
+  Token(const Token &other) : id_(other.id_) { ++alive_; }
+  ~Token() { --alive_; ++destroyed_; }
+
+  int id() const { return id_; }
+
+  static Token make(int id) { return Token(id); }
+  static void destroy(Token *token) { delete token; }
+
+  static int alive() { return alive_; }
+  static int destroyed() { return destroyed_; }
+
+private:
+  int id_;
+
+  static int alive_;
+  static int destroyed_;
+};
+
+int Token::alive_ = 0;
+int Token::destroyed_ = 0;
+
+// An aggregate, which Crystal allocates without a wrapper around it.
+struct TokenBox {
+  int number;
+  Token token;
+
+  static void destroy(TokenBox *box) { delete box; }
+};
+
 // Two objects owning each other through memory the GC doesn't scan: The one
 // destroyed first deletes the other, like a Qt parent deletes its children.
 // Collected together, the GC queued the finalizers of both, so the deleted one
