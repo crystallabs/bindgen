@@ -5,7 +5,8 @@
 # macOS before 12.3 has no `readlink -f`, but coreutils' greadlink
 BASE="$(dirname "$(readlink -f "$0" 2>/dev/null || greadlink -f "$0")")"
 
-CLANG_DIR="$BASE/clang/"
+CLANG_DIR="$BASE/clang"
+PARSER="$CLANG_DIR/parser"
 SOURCE_FILE="$BASE/src/bindgen.cr"
 
 function print_clang_error {
@@ -13,15 +14,29 @@ function print_clang_error {
   echo "  headers.  Please install these first, and restart this script."
   echo "  You can also manually run 'cmake . && make' in clang/ for debugging this issue."
   echo "  Full path to clang/: $CLANG_DIR"
-
-  exit 1
 }
 
-if [ ! -f "$CLANG_DIR/parser" ]; then
-  echo "** clang/parser not found.  Building now."
-  cd "$CLANG_DIR"
-  ( cmake . && make ) || print_clang_error
-  cd -
+# `make` leaves the tool alone if the change doesn't concern it.
+function build_parser {
+  ( cd "$CLANG_DIR" && cmake . && make && touch parser )
+}
+
+# Is a source newer than the clang tool, for example after an upgrade?  The
+# build writes `generated.hpp` itself.
+function parser_outdated {
+  [ -n "$(cd "$CLANG_DIR" && find src include CMakeLists.txt crystal.cmake llvm.cmake find_clang.cr \
+    -type f ! -name generated.hpp -newer parser -print -quit 2>/dev/null)" ]
+}
+
+if [ ! -f "$PARSER" ]; then
+  echo "** clang/parser not found.  Building now." >&2
+  build_parser >&2 || { print_clang_error >&2; exit 1; }
+elif parser_outdated; then
+  echo "** clang/parser is older than its sources.  Building it again." >&2
+  build_parser >&2 || {
+    print_clang_error >&2
+    echo "** Going on with the outdated clang/parser." >&2
+  }
 fi
 
 OLD_PWD="$PWD"
@@ -47,8 +62,6 @@ if [ ! -x "$BINARY" ] || [ -n "$(find "${SOURCES[@]}" -newer "$BINARY" -print -q
   }
 fi
 
-if [[ "$*" == *"--chdir"* ]]; then
-  exec "$BINARY" "$@"
-else
-  exec "$BINARY" --chdir "$OLD_PWD" "$@"
-fi
+# Paths, also the one of `--chdir`, are relative to the directory of the user.
+cd "$OLD_PWD"
+exec "$BINARY" "$@"
