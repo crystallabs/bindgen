@@ -2,7 +2,7 @@
 
 Notable changes to bindgen.  For releases up to 0.7.0 see the Git history.
 
-## Unreleased
+## 0.17.0 (2026-12-24)
 
 The clang tool's output format changed: rebuild it (`cmake . && make` in
 `clang/`).  `tool.sh` does so by itself.
