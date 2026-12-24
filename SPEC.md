@@ -1526,8 +1526,8 @@ sequential container of `T` the configuration instantiates (`QList<int>` for
 container of `T`, a `Hash(K, V)` the first associative container of `K` and
 `V` (`QMap<QString,QVariant>`), each matched by the Crystal names of the
 elements; containers of containers and of nilable pointers aren't taken.  The
-processor registers every instantiation with `QMetaType` under its C++ name
-in `bg_qt_meta_register_types`, called before a meta-object is built, so Qt
+processor registers every instantiation, and every wrapped enum, with
+`QMetaType` under its C++ name in `bg_qt_meta_register_types`, called before a meta-object is built, so Qt
 resolves the type, copies it for queued connections, and holds it in a
 `QVariant` (as an unknown type to `Qt::Variant`, unless Qt knows it, like
 `QStringList`).  A value received is copied through its `QMetaType` like a

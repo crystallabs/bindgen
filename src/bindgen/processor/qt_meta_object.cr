@@ -77,6 +77,9 @@ module Bindgen
       # The container instantiations, in order, see `#visit_class`.
       @containers = [] of Container
 
+      # The C++ names of the wrapped enums, in order, see `#visit_enum`.
+      @enums = [] of String
+
       def process(graph : Graph::Container, doc : Parser::Document)
         register_meta_type
         super
@@ -84,7 +87,7 @@ module Bindgen
         if qobject = @qobject
           converted = converted_types
           add_converted_glue(graph, converted)
-          add_container_glue(graph)
+          add_registration_glue(graph)
           add_glue(graph, qobject, converted)
         else
           Log.warn { "No subclassable #{QOBJECT} class: no meta-objects for Crystal subclasses" }
@@ -103,14 +106,18 @@ module Bindgen
       end
 
       # Adds `bg_qt_meta_register_types`, registering the container
-      # instantiations with `QMetaType` under their C++ names, so the
-      # meta-objects resolve them and `bindgen_qt_copy_value` copies them.
-      private def add_container_glue(graph : Graph::Container)
+      # instantiations and the wrapped enums with `QMetaType` under their C++
+      # names, so the meta-objects resolve them and `bindgen_qt_copy_value`
+      # copies them.  Qt itself registers an enum only once it's used so.
+      private def add_registration_glue(graph : Graph::Container)
         code = String.build do |b|
-          b << "// Registers the container instantiations with QMetaType, for the meta-objects of Crystal classes.\n"
+          b << "// Registers the container instantiations and enums with QMetaType, for the meta-objects of Crystal classes.\n"
           b << "extern \"C\" void bg_qt_meta_register_types() {\n"
-          @containers.each do |container|
-            b << "  qRegisterMetaType<#{container.name}>(#{container.name.inspect});\n"
+          b << "  static bool registered = false;\n"
+          b << "  if (registered) return;\n"
+          b << "  registered = true;\n"
+          (@containers.map(&.name) + @enums).each do |name|
+            b << "  qRegisterMetaType<#{name}>(#{name.inspect});\n"
           end
           b << "}\n"
         end
@@ -288,6 +295,11 @@ module Bindgen
             b << "              bg_args[{{ i }}] = ::#{@config.module}::Binding::BindgenQtArg.new(kind: 0, pointer: ::#{@config.module}::Binding.#{CONVERTED_PREFIX}_pack_#{conversion.mangled}(#{conversion.rules.from_crystal.template("{{ a.var }}")}))\n"
           end
         end
+      end
+
+      def visit_enum(enumeration)
+        @enums << enumeration.origin.name unless enumeration.origin.anonymous?
+        super
       end
 
       def visit_class(klass)
