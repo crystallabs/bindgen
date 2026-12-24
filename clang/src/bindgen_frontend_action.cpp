@@ -37,6 +37,9 @@ bool BindgenFrontendAction::BeginInvocation(clang::CompilerInstance &ci) {
 
 bool BindgenFrontendAction::BeginSourceFileAction(clang::CompilerInstance &ci)
 {
+	// Too many errors would be a fatal one, see `HandleTranslationUnit`.
+	ci.getDiagnostics().setErrorLimit(0);
+
 	clang::Preprocessor &preprocessor = ci.getPreprocessor();
 	preprocessor.addPPCallbacks(std::make_unique<PreprocessorHandler>(this->m_document, preprocessor));
 

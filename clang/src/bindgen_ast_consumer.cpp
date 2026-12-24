@@ -195,6 +195,14 @@ void BindgenASTConsumer::HandleTranslationUnit(clang::ASTContext &ctx) {
 		handler->finish();
 	}
 
+	// Clang doesn't instantiate templates after a fatal error, like a header
+	// which wasn't found, so most of the result would be missing.  It only knows
+	// of one once there's another diagnostic, so make up an ignored one.
+	clang::DiagnosticsEngine &diagnostics = ctx.getDiagnostics();
+	diagnostics.Report(diagnostics.getCustomDiagID(clang::DiagnosticsEngine::Ignored, "end of the headers"));
+	if (diagnostics.hasFatalErrorOccurred())
+		this->m_document.errors.push_back("The headers couldn't be parsed because of the fatal error above");
+
 	this->m_document.translationUnits++;
 }
 
