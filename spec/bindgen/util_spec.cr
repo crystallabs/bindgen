@@ -61,6 +61,11 @@ describe "Util" do
         Bindgen::Util.template("Foo {UNSET|<%>} Bar", "TEMPL", env: env).should eq("Foo <TEMPL> Bar")
       end
     end
+
+    it "keeps braces which aren't a variable" do
+      text = %q(awk '{print $1}' ${HOME} struct Foo { }; int a[] = {1, 2}; {})
+      Bindgen::Util.template(text, "X").should eq(text)
+    end
   end
 
   describe ".format_bytes" do
