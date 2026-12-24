@@ -69,7 +69,14 @@ void RecordMatchHandler::finish() {
 }
 
 bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMethodDecl *method, bool isSignal) {
-	if (method->isDeleted())
+	// For a destructor, only store if this type can be destructed.
+	if (llvm::isa<clang::CXXDestructorDecl>(method)) {
+		klass.isDestructible = !method->isDeleted() && method->getAccess() != clang::AS_private;
+		return false;
+	}
+
+	// An rvalue-qualified method can't be called on a wrapped object.
+	if (method->isDeleted() || method->getRefQualifier() == clang::RQ_RValue)
 		return false;
 
 	m.className = TypeHelper::recordName(method->getParent());
@@ -97,12 +104,6 @@ bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMe
 		}
 
 		m.type = ctor->isCopyConstructor() ? Method::CopyConstructor : Method::Constructor;
-	} else if (llvm::isa<clang::CXXDestructorDecl>(method)) {
-		klass.isDestructible = m.access != clang::AS_private;
-
-		// For a destructor, only store if this type can be destructed publicly or not.
-		return false;
-
 	} else { // Normal method
 		m.type = method->isStatic() ? Method::StaticMethod : Method::MemberMethod;
 		m.name = method->getNameAsString();

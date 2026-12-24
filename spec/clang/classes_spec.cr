@@ -280,4 +280,30 @@ describe "clang tool classes feature" do
   ensure
     file.try(&.delete)
   end
+
+  it "exports if a class can be destroyed" do
+    clang_tool(
+      <<-CPP,
+        struct Plain { ~Plain(); };
+        class Private { ~Private(); };
+        struct Deleted { ~Deleted() = delete; };
+        CPP
+      "-c Plain -c Private -c Deleted",
+      classes: {
+        Plain:   {isDestructible: true},
+        Private: {isDestructible: false},
+        Deleted: {isDestructible: false},
+      },
+    )
+  end
+
+  it "ignores methods which can only be called on an rvalue" do
+    clang_tool(
+      <<-CPP,
+        struct Taken { int take() &&; int get() &; int plain(); };
+        CPP
+      "-c Taken",
+      classes: {Taken: {methods: [{name: "get"}, {name: "plain"}]}},
+    )
+  end
 end
