@@ -159,6 +159,15 @@ struct PackedMember {
 };
 
 // The C++ layout, to compare with the `lib struct`s.
+// Pointers to types which can't be copied become `Void*`.
+struct PointerArray {
+  std::string *strings[2];
+  int after;
+};
+
+PointerArray pointer_array() { return { { nullptr, nullptr }, 7 }; }
+int pointer_array_size() { return sizeof(PointerArray); }
+
 // Only the last member is packed, which packs the structure as a whole.
 struct PackedLast {
   char c;

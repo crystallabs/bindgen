@@ -172,7 +172,7 @@ module Bindgen
       )
 
       # Returns a `Type` of a C++ built-in type *cpp_name*.
-      def self.builtin_type(cpp_name : String, pointer = 0, reference = false)
+      def self.builtin_type(cpp_name : String, pointer = 0, reference = false, extents = [] of UInt64)
         new(
           const: false,
           move: false,
@@ -184,6 +184,7 @@ module Bindgen
           full_name: cpp_name,
           template: nil,
           nilable: false,
+          extents: extents,
         )
       end
 

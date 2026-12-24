@@ -552,7 +552,7 @@ module Bindgen
                  elsif !converted && binding_pointer == type_pointer_depth(field)
                    nil # Same layout.
                  elsif field.pointer > 0
-                   void = Parser::Type.builtin_type("void", pointer: field.pointer)
+                   void = Parser::Type.builtin_type("void", pointer: field.pointer, extents: field.extents)
                    return Crystal::Pass.new(@db).to_binding(void)
                  elsif converted
                    "its type #{type_name} is converted when passed to Crystal"

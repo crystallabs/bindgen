@@ -109,6 +109,13 @@ describe "copied structure functionality" do
         end
       end
 
+      context "pointers to types which aren't copied" do
+        it "copies an array of them" do
+          sizeof(Test::Binding::PointerArray).should eq(Test::Funcs.pointer_array_size)
+          Test::Funcs.pointer_array.after.should eq(7)
+        end
+      end
+
       context "padded structures" do
         it "lays them out like C++" do
           sizeof(Test::Binding::PaddedInline).should eq(Test::Funcs.padded_inline_size)

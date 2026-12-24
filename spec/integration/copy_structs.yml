@@ -20,11 +20,13 @@ classes:
   Packed: Packed
   PackedMember: PackedMember
   PackedLast: PackedLast
+  PointerArray: PointerArray
   PaddedInline: PaddedInline
   PaddedMember: PaddedMember
   PaddedEnd: PaddedEnd
 
 functions:
+  "pointer_(.*)": { destination: "Funcs", name: "pointer_\\1" }
   "packed_(.*)": { destination: "Funcs", name: "packed_\\1" }
   "padded_(.*)": { destination: "Funcs", name: "padded_\\1" }
 
@@ -45,6 +47,7 @@ types:
   Packed: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   PackedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   PackedLast: { copy_structure: true, generate_binding: false, generate_wrapper: false }
+  PointerArray: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedInline: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedMember: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
   PaddedEnd: { copy_structure: true, generate_binding: false, generate_wrapper: false, kind: Struct }
