@@ -15,8 +15,9 @@ void RecordMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResult
 
 	// The pattern of a class template has no layout, only its
 	// instantiations do.  It may also be another type of the same name in
-	// a different scope, so only remember it for `finish()`.
-	if (record->isDependentType()) {
+	// a different scope, so only remember it for `finish()`.  The same goes
+	// for an instantiation in the headers: it isn't the one of that name.
+	if (record->isDependentType() || llvm::isa<clang::ClassTemplateSpecializationDecl>(record)) {
 		this->m_foundTemplate = true;
 		return;
 	}
