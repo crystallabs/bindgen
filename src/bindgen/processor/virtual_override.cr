@@ -486,9 +486,12 @@ module Bindgen
         body.add_post_hook(JumptableHook.new(@db, klass, crystal_struct, setter))
       end
 
-      # Name of the jumptable structure for both C++ and Crystal.
+      # Name of the jumptable structure for both C++ and Crystal.  Written like
+      # `TypeDatabase::TypeConfig#lib_type` does, by which it's looked up:
+      # `BgJumptable_Ns__Foo` for `ns::Foo`.
       private def jumptable_name(klass)
-        "BgJumptable_#{klass.origin.binding_name}"
+        name = klass.origin.binding_name.split('_').join('_', &.camelcase)
+        "BgJumptable_#{name}"
       end
 
       # The name of the shadow sub-class in C++.

@@ -49,6 +49,15 @@ struct Concrete : N::Abstract {
   int pure() override { return 8; }
 };
 
+// Names in lower case.
+namespace lower_case {
+  struct shape {
+    virtual ~shape() { }
+    virtual int sides() const { return 0; }
+    int twice() const { return 2 * sides(); }
+  };
+}
+
 // A class given a Crystal name nested under another wrapped class,
 // `Host::Guest`, and built before `Host`: the namespace created for its name
 // becomes the class, so the enums of `Host` stay reachable.

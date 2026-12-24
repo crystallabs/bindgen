@@ -3,6 +3,12 @@ require "./spec_helper"
 describe "namespaced class hierarchies" do
   it "works" do
     build_and_run("namespaces") do
+      class Triangle < Test::LowerCase::Shape
+        def sides : Int32
+          3
+        end
+      end
+
       it "sets the base-classes correctly" do
         {{ Test::N::A.superclass == Reference }}.should be_true
         {{ Test::B.superclass == Test::N::A }}.should be_true
@@ -30,6 +36,11 @@ describe "namespaced class hierarchies" do
         concrete = Test::Concrete.new
         concrete.pure.should eq(8)
         concrete.a.should eq(1)
+      end
+
+      it "overrides virtual methods of a class named in lower case" do
+        Test::LowerCase::Shape.new.twice.should eq(0)
+        Triangle.new.twice.should eq(6)
       end
     end
   end
