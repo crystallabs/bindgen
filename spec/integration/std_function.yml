@@ -11,4 +11,6 @@ processors:
   - sanity_check
 
 classes:
+  Spot: Spot
+  Mapper: Mapper
   Button: Button

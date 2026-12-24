@@ -115,7 +115,7 @@ module Bindgen
             proc_pass(t, to_crystal(t))
           end
         end
-        proc_types.unshift proc_pass(inner_args.first, to_cpp(inner_args.first))
+        proc_types.unshift callback_result(inner_args.first)
 
         proc_args = typer.full(proc_types)
         typer.template_class(Parser::Type::CRYSTAL_PROC, proc_args)
@@ -127,6 +127,23 @@ module Bindgen
         return result unless proc_by_pointer?(type)
 
         result.copy_with(type: type, reference: false, pointer: 1)
+      end
+
+      # The result of a `CrystalProc` returning *type*.  A class C++ takes by
+      # value or reference comes as pointer, as it's null if the callback raised,
+      # see `bindgen_callback_result` of `bindgen_helper.hpp`.
+      def callback_result(type : Parser::Type) : Call::Result
+        result = proc_pass(type, to_cpp(type))
+        return result unless callback_object?(result)
+
+        result.copy_with(reference: false, pointer: 1, conversion: CALLBACK_RESULT.followed_by(result.conversion))
+      end
+
+      CALLBACK_RESULT = Template.from_string("bindgen_callback_result(%)", simple: true)
+
+      # Is *result* an object passed by reference, without a pointer to it?
+      private def callback_object?(result : Call::Result) : Bool
+        result.reference && result.pointer < 1 && !result.type.pure_void?
       end
 
       # Computes a result for passing *type* from Crystal to C++.

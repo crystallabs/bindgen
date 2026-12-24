@@ -1437,7 +1437,8 @@ An exception the block raises is handed to `BindgenHelper.on_exception`, and
 the signal's emission returns as if the block had returned: a Crystal
 exception can't unwind through the C++ frames emitting the signal.  The same
 applies to a Crystal override of a virtual method, which returns a zero of its
-result type to C++ then.
+result type to C++ then, or a default-constructed object if C++ takes a class
+by value or reference.
 
 ### §Q.2 QFlags
 

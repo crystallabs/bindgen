@@ -49,3 +49,27 @@ struct Button {
   Handler handler;
   int threshold = 0;
 };
+
+struct Spot {
+  std::string text = "a spot whose name is on the heap";
+  int value;
+  Spot(int x = 0) : value(x) { }
+  std::string name() const { return text; }
+  int x() const { return value; }
+};
+
+// Passes temporaries by reference, and takes objects back.
+struct Mapper {
+  virtual ~Mapper() { }
+  virtual void moved(const Spot &to) { }
+  virtual Spot origin() const { return Spot(1); }
+  virtual const Spot &center() const { static Spot spot(2); return spot; }
+
+  void callMoved(int x) { moved(Spot(x)); }
+  int callOrigin() const { return origin().x(); }
+  int callCenter() const { return center().x(); }
+
+  void each(std::function<void(const Spot &)> f) { for (int i = 1; i < 4; ++i) f(Spot(i)); }
+  int map(std::function<Spot(int)> f) { return f(5).x(); }
+  bool same(const Spot &spot, std::function<bool(const Spot &)> f) { return f(spot); }
+};

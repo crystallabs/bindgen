@@ -936,8 +936,10 @@ calling it, so every callback from C++ (an override, or the block of a Qt
 signal) runs in `BindgenHelper.rescued`: the exception goes to
 `BindgenHelper.on_exception`, which prints it with its backtrace to the
 standard error by default, and C++ receives a zero of the result type: `0`,
-`false`, a null pointer, the enum of `0`, or a zeroed structure.  Replace the
-handler to log or re-raise it later on the Crystal side:
+`false`, a null pointer, the enum of `0`, or a zeroed structure.  A class C++
+takes by value or reference is default-constructed; one without a default
+constructor ends the program.  Replace the handler to log or re-raise it later
+on the Crystal side:
 
 ```crystal
 Qt::BindgenHelper.on_exception = ->(exception : Exception) { Log.error(exception: exception) { "In a callback" } }

@@ -47,7 +47,7 @@ module Bindgen
           arguments.unshift(pass.to_cpp(CRYSTAL_OBJECT_TYPE).to_argument(CRYSTAL_OBJECT))
         end
 
-        result = pass.to_cpp(method.return_type)
+        result = pass.callback_result(method.return_type)
         if pass.proc_by_pointer?(method.return_type)
           deref = Template.from_string("*%", simple: true)
           result = result.copy_with(conversion: deref.followed_by(result.conversion))

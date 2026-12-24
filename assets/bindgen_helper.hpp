@@ -312,6 +312,53 @@ T *bindgen_address(const T &value) {
   return const_cast<T *>(&value);
 }
 
+template <typename T> GCCleanUpFunc bindgen_gc_finalizer();
+static void *bindgen_crystal_object_of(const void *object);
+
+template <typename T>
+static bool bindgen_exactly(const T &value, std::true_type /* polymorphic */) {
+#if BINDGEN_HAS_RTTI
+  return typeid(value) == typeid(T);
+#else
+  return false;
+#endif
+}
+
+template <typename T>
+static bool bindgen_exactly(const T &, std::false_type) { return true; }
+
+/* The object the Crystal override or block gets for a `const T &`: a copy, as
+ * C++ code passes temporaries this way, and Crystal code may store the argument.
+ * One a Crystal object constructed is passed itself, as it's wrapped by that
+ * object, and so is one of a sub-class, which the copy would cut off.
+ */
+template <typename T>
+static T *bindgen_callback_argument(const T &value) {
+  if (!bindgen_exactly(value, std::is_polymorphic<T>()) || bindgen_crystal_object_of(&value)) {
+    return const_cast<T *>(&value);
+  }
+
+  return ::new (UseGC, bindgen_gc_finalizer<T>()) T(value);
+}
+
+template <typename T>
+static T *bindgen_default_object(std::true_type) { return ::new (UseGC, bindgen_gc_finalizer<T>()) T(); }
+
+template <typename T>
+static T *bindgen_default_object(std::false_type) {
+  bindgen_fatal_panic("A callback raised which returns an object of a class without a default constructor");
+  return nullptr;
+}
+
+/* The object a Crystal override or block returned, which C++ takes by value or
+ * reference.  It's null if the callback raised, see `BindgenHelper.rescued`: C++
+ * gets a default-constructed object then.
+ */
+template <typename T>
+static T &bindgen_callback_result(T *result) {
+  return result ? *result : *bindgen_default_object<T>(std::is_default_constructible<T>());
+}
+
 /* Wrapper for a Crystal `Proc`. */
 template<typename T, typename ... Args>
 struct CrystalProc {
