@@ -791,6 +791,16 @@ module Bindgen
       end
     end
 
+    # Is *type* a pointer to an instantiated container, like
+    # `std::vector<int> *`?  It's the pointer the wrapper of the container holds,
+    # so it's passed as is, where a value or a reference is converted by the
+    # `to_cpp` and `from_cpp` templates.
+    def container_pointer?(type : Parser::Type) : Bool
+      return false if type.reference? || type.pointer < 1
+
+      try_or(type, false) { |rules| !rules.container_type.nil? }
+    end
+
     # Is *type* a non-const lvalue reference or single pointer to a built-in
     # type or an enum, like `int &` or `bool *`?  Such an argument is passed as
     # a pointer, and is an out argument too in a method with a converted one.

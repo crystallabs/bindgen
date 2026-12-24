@@ -5,9 +5,10 @@ processors:
   - auto_container_instantiation
   - instantiate_containers
   - default_constructor
+  - crystal_wrapper
+  - virtual_override
   - cpp_wrapper
   - crystal_binding
-  - crystal_wrapper
   - sanity_check
 
 classes:
@@ -17,6 +18,7 @@ classes:
   QtStyle: QtStyle
   Label: Label
   Labels: Labels
+  ContainerPointers: ContainerPointers
 
 containers:
   - class: std::vector

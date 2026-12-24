@@ -224,6 +224,10 @@ module Bindgen
                 # as is.
                 template = Template.from_string("%.to_unsafe", simple: true)
               end
+            elsif nilable && @db.container_pointer?(type)
+              null = "Pointer(#{typer.qualified(local_type_name, in_lib)}).null"
+              list = template.template("list")
+              template = Template.from_string("(%.try { |list| #{list} } || #{null})", simple: true)
             end
           end
 
@@ -435,6 +439,11 @@ module Bindgen
               template = type_template(rules.converter, rules.to_crystal, "unwrap") if template.no_op?
             end
 
+            if nilable_container?(type)
+              list = template.template("ptr")
+              template = Template.from_string("%.try { |ptr| #{list} unless ptr.null? }", simple: true)
+            end
+
             is_ref, ptr = reconfigure_pass_type(rules.pass_by, is_ref, ptr)
           end
 
@@ -473,6 +482,8 @@ module Bindgen
             if rules.builtin? && ptr > 0 && !is_ref
               nilable = false
             end
+
+            nilable ||= nilable_container?(type)
 
             array = type.c_array? && !no_slice
             if array && @db.array_view?(type)
@@ -540,6 +551,16 @@ module Bindgen
           conversion: template,
           nilable: nilable,
         )
+      end
+
+      # Is the pointer to a container *type*, passed from C++, `nil` if null?
+      # Like for a wrapped class, see `#from_wrapper`: `nilable_results`
+      # doesn't apply to the argument of a callback.
+      private def nilable_container?(type : Parser::Type) : Bool
+        return false unless @db.container_pointer?(type)
+        return true if type.nilable?
+
+        @db.nilable_results? && !type.never_nil? && !type.is_a?(Parser::Argument)
       end
 
       # Helper which chooses the *converter* if set, or falls back to the

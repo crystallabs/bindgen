@@ -328,6 +328,27 @@ public:
   std::vector<std::pair<int, Label>> all() { return { { 1, Label(5) } }; }
 };
 
+// Pointers to containers are passed as they are.
+class ContainerPointers {
+public:
+  std::vector<int> *list() { return &values; }
+  const std::vector<int> *constList() const { return &values; }
+  std::vector<int> *none() { return nullptr; }
+  std::pair<int, int> *range() { return &limits; }
+
+  void append(std::vector<int> *list, int value) { list->push_back(value); }
+  int count(const std::vector<int> *list = nullptr) { return list ? list->size() : -1; }
+
+  virtual int visit(std::vector<int> *list, std::vector<int> *more = nullptr) { return 0; }
+  virtual std::vector<int> *pick() { return &values; }
+  int callVisit() { return visit(&values) + values.size(); }
+  int callPick() { return pick()->size(); }
+
+private:
+  std::vector<int> values = { 1, 2 };
+  std::pair<int, int> limits = { 3, 4 };
+};
+
 std::optional<Point> Containers::maybePoint(bool some) {
   if (some) return Point{ 3, 4 };
   return std::nullopt;

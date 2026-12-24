@@ -3,6 +3,22 @@ require "./spec_helper"
 describe "container instantiation feature" do
   it "works" do
     build_and_run("containers") do
+      class ContainerPointersImpl < Test::ContainerPointers
+        getter visited = [] of Int32
+        getter more : Enumerable(Int32)?
+
+        def visit(list : Enumerable(Int32), more : Enumerable(Int32)?) : Int32
+          @visited = list.to_a
+          @more = more
+          append(list, 3)
+          100
+        end
+
+        def pick : Enumerable(Int32)
+          Test::Container_std__vector_int_.from([7])
+        end
+      end
+
       FloatMatrix = Test::Std::Vector.of(Test::Std::Vector(Float64))
 
       context "container of an ignored type" do
@@ -176,6 +192,32 @@ describe "container instantiation feature" do
             [5.6, 7.8],
           }
           Test::Containers.new.transpose(mat).map(&.to_a).should eq([[1.2, 5.6], [3.4, 7.8]])
+        end
+      end
+
+      context "pointer to a container" do
+        it "refers to the container in C++" do
+          subject = Test::ContainerPointers.new
+          subject.list.to_a.should eq([1, 2])
+          subject.append(subject.list, 3)
+          subject.list.to_a.should eq([1, 2, 3])
+          subject.const_list.to_a.should eq([1, 2, 3])
+          subject.range.should eq({3, 4})
+        end
+
+        it "takes any Enumerable, or nil if it defaults to a null pointer" do
+          subject = Test::ContainerPointers.new
+          subject.count.should eq(-1)
+          subject.count(nil).should eq(-1)
+          subject.count([1, 2, 3]).should eq(3)
+        end
+
+        it "is passed to and from an override" do
+          subject = ContainerPointersImpl.new
+          subject.call_visit.should eq(103)
+          subject.visited.should eq([1, 2])
+          subject.more.should be_nil
+          subject.call_pick.should eq(1)
         end
       end
 

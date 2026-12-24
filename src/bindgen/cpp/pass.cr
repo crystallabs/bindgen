@@ -172,7 +172,7 @@ module Bindgen
         template = Template::None.new
 
         if rules = @db[type]?
-          template = rules.to_cpp
+          template = rules.to_cpp unless @db.container_pointer?(type)
           type_name = rules.cpp_type || type_name
           pass_by = rules.pass_by unless rules.pass_by.original?
           is_ref, ptr = reconfigure_pass_type(pass_by, is_ref, ptr)
@@ -274,7 +274,7 @@ module Bindgen
         # The rules of an array's element type don't apply to the slice.
         rules = @db[type]? unless array
         if rules
-          template = rules.from_cpp if template.no_op?
+          template = rules.from_cpp if template.no_op? && !@db.container_pointer?(type)
           type_name = rules.cpp_type || type_name
           pass_by = rules.pass_by unless rules.pass_by.original?
           is_ref, ptr = reconfigure_pass_type(pass_by, is_ref, ptr)
