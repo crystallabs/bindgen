@@ -265,7 +265,7 @@ def find_llvm_config_binary(paths = nil, min_version = "14.0.0") : String?
       #{paths.try(&.map { |path| "- \"" + path + "\"" }.join("\n  ")) || ENV["PATH"].split(/:+/).map { |path| "- \"" + path + "\"" }.join("\n  ")}
     version:
       min: "#{min_version}"
-      command: "% --version"
+      command: "'%' --version"
       regex: "([0-9.]+)"
     YAML
   llvm_config_find_config = Bindgen::FindPath::PathConfig.from_yaml llvm_config_find_config
@@ -280,7 +280,7 @@ def print_help_and_exit
     You're missing the LLVM and/or Clang executables or development libraries.
 
     If you've installed the binaries in a non-standard location:
-      1) Make sure that `llvm-config` or `llvm-config-*` is set with --llvm_config FILE or is in PATH. The first binary found which satisfies version will be used.
+      1) Make sure that `llvm-config` or `llvm-config-*` is set with --llvm-config FILE or is in PATH. The highest version found will be used.
       2) In rare cases if clang++ isn't found or is incorrect, you can also specify it with --clang FILE.
 
     Static libraries are used if available, shared ones otherwise.  Set env var
