@@ -29,19 +29,19 @@ module Bindgen
       end
 
       # Runs the build-step set in *config*, if any.  If the command fails, the
-      # `bindgen` process is exited.
+      # `bindgen` process exits with its exit code.
       private def run_build_step(config)
         command = config.build
         return if command.nil?
 
         command = Util.template(command, replacement: nil)
-        Dir.cd(File.dirname config.output) do
+        Dir.cd(File.dirname(Util.template(config.output, replacement: nil))) do
           unless system(command)
             STDERR.puts "Build step failed!"
             STDERR.puts "  Directory: #{Dir.current}"
             STDERR.puts "  Command: #{command}"
 
-            raise Tool::ExitError.new
+            raise Tool::ExitError.new("Build step failed", $?.exit_code? || 1)
           end
         end
       end
