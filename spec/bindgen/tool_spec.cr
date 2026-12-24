@@ -16,4 +16,14 @@ describe Bindgen::Tool do
   ensure
     ENV.delete("BINDGEN_TOOL_SPEC_DIR")
   end
+
+  describe ".project_path" do
+    it "leads from the generated file to the project root" do
+      Bindgen::Tool.project_path("binding.cr").should eq("\#{__DIR__}")
+      Bindgen::Tool.project_path("./binding.cr").should eq("\#{__DIR__}")
+      Bindgen::Tool.project_path("src/binding.cr").should eq("\#{__DIR__}/..")
+      Bindgen::Tool.project_path("./src/lib//binding.cr").should eq("\#{__DIR__}/../..")
+      Bindgen::Tool.project_path("src/lib/%.cr").should eq("\#{__DIR__}/../..")
+    end
+  end
 end

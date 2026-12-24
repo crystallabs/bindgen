@@ -198,16 +198,23 @@ module Bindgen
       parser.run_and_parse
     end
 
+    # The path of the project root, as an expression in the generated Crystal
+    # file at *output*, which is relative to the root.
+    def self.project_path(output : String) : String
+      depth = Path[output].normalize.parent.parts.count { |part| part != "." }
+
+      (["\#{__DIR__}"] + [".."] * depth).join('/')
+    end
+
     # Returns the ld_flags for the `lib Binding` block.
     private def templated_ld_flags : String?
       haystack = @config.library
       return if haystack.nil?
 
-      crystal_output = @config.generators["crystal"].output
-      depth = File.dirname(crystal_output).count('/') + 1
-      project_dir = ([".."] * depth).join("/")
+      # Without a Crystal output, there's nothing to link.
+      return unless crystal = @config.generators["crystal"]?
 
-      Util.template(haystack, "\#{__DIR__}/#{project_dir}")
+      Util.template(haystack, Tool.project_path(Util.template(crystal.output, replacement: nil)))
     end
   end
 end
