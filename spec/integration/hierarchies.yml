@@ -18,6 +18,10 @@ classes:
   DiamondRight: DiamondRight
   DiamondBottom: DiamondBottom
   PrivateOverload: PrivateOverload
+  PrivatePure: PrivatePure
+  PrivatePureImpl: PrivatePureImpl
+  PurePair: PurePair
+  OfUnwrappedPure: OfUnwrappedPure
   CopiedPoint: CopiedPoint
   PointReader: PointReader
 

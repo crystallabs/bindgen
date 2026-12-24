@@ -64,6 +64,12 @@ describe "a configuration of class hierarchies" do
         override.call_const.should eq(1)
       end
 
+      it "wraps abstract classes which can't be implemented in Crystal" do
+        Test::PrivatePureImpl.make.run.should eq(7)
+        {{ Test::PurePair.has_method?("value") }}.should be_true
+        {{ Test::OfUnwrappedPure.has_method?("shown") }}.should be_true
+      end
+
       it "passes copied structures by reference to an override" do
         Test::PointReader.new.call_all.should eq(333)
         ReaderOverride.new.call_all.should eq(456)

@@ -57,6 +57,37 @@ public:
   int callConst() const { return value(); }
 };
 
+class PrivatePure {
+public:
+  virtual ~PrivatePure() { }
+  int run() { return doRun(); }
+
+private:
+  virtual int doRun() = 0;
+};
+
+class PrivatePureImpl : public PrivatePure {
+  int doRun() override { return 7; }
+
+public:
+  static PrivatePure *make() { return new PrivatePureImpl; }
+};
+
+struct PurePair {
+  virtual ~PurePair() { }
+  virtual int value() = 0;
+  virtual int value() const = 0;
+};
+
+struct UnwrappedPure {
+  virtual ~UnwrappedPure() { }
+  virtual int hidden() = 0;
+};
+
+struct OfUnwrappedPure : UnwrappedPure {
+  virtual int shown() { return 2; }
+};
+
 struct CopiedPoint { int x; int y; };
 
 struct PointReader {

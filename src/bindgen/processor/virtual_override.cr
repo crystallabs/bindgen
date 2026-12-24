@@ -100,9 +100,20 @@ module Bindgen
       # One `filter_methods` dropped, like a method taking an ignored type,
       # has no forwarder, which would leave the C++ subclass abstract.
       private def pure_virtuals_wrapped?(klass : Graph::Class) : Bool
-        filter = FilterMethods.new(@config, @db)
-        pure = klass.origin.wrap_methods.select(&.pure?) + inherited_pure_methods(klass.origin)
-        missing = pure.select { |method| filter.filtered?(method) }
+        return true unless klass.origin.abstract?
+
+        forwarded = klass.nodes.compact_map do |node|
+          node.origin if node.is_a?(Graph::Method) && overridable?(node) && !private_override?(klass.origin, node.origin)
+        end
+        pure = pure_methods(klass.origin)
+        if pure.empty? # They're of a base which isn't configured
+          Log.warn { "#{klass.diagnostics_path} can't be subclassed from Crystal: it inherits a pure virtual method of a class which isn't wrapped" }
+          return false
+        end
+
+        missing = pure.reject do |method|
+          forwarded.any? { |m| m.name == method.name && m.const? == method.const? && same_arguments?(m, method) }
+        end
 
         unless missing.empty?
           Log.warn { "#{klass.diagnostics_path} can't be subclassed from Crystal: the pure virtual #{missing.map(&.name).uniq!.join(", ")} can't be wrapped" }
@@ -111,16 +122,22 @@ module Bindgen
         missing.empty?
       end
 
-      # The pure virtual methods *klass* inherits from its wrapped bases and
-      # doesn't override.
-      private def inherited_pure_methods(klass : Parser::Class) : Array(Parser::Method)
-        klass.bases.flat_map do |base|
+      private def same_arguments?(left : Parser::Method, right : Parser::Method) : Bool
+        left.arguments.size == right.arguments.size &&
+          left.arguments.zip(right.arguments).all? { |l, r| l.type_equals?(r) }
+      end
+
+      # The pure virtual methods of *klass*, and those it inherits and doesn't
+      # override: also private ones, and ones of bases which aren't wrapped.
+      private def pure_methods(klass : Parser::Class) : Array(Parser::Method)
+        inherited = klass.bases.flat_map do |base|
           base_klass = class_by_name?(base.name)
           next [] of Parser::Method unless base_klass
 
-          pure = base_klass.wrap_methods.select(&.pure?) + inherited_pure_methods(base_klass)
-          pure.reject { |method| klass.find_parent_method(method) }
+          pure_methods(base_klass).reject { |method| klass.find_parent_method(method) }
         end
+
+        klass.methods.select(&.pure?) + inherited
       end
 
       # Creates the `Superclass` Crystal struct for the given *klass*.
