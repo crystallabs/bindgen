@@ -37,6 +37,7 @@ describe Bindgen::Crystal::Format do
       subject.number_literal("Int32", 5u64).should eq("5")
       subject.number_literal("UInt8", 5u64).should eq("5u8")
       subject.number_literal("Float32", 0.5).should eq("0.5f32")
+      subject.number_literal("UInt8", -1i64).should eq("255u8")
     end
 
     it "converts a value outside of Int32 to a LibC type" do

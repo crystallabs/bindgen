@@ -5,10 +5,14 @@
 classes:
   Nested: Nested
   Renamed: MyRenamed
+  EnumUser: EnumUser
 
 enums:
   TopLevel: TopLevel
   U8Enum: U8Enum
+  U64Enum: U64Enum
+  BoolEnum: BoolEnum
+  AlikeEnum: AlikeEnum
   NS1::InnerEnum: NS1::InnerEnum
   NS1::NS2::InnerEnum2: NS1::NS2::InnerEnum2
   Flags: Flags

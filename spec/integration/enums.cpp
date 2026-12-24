@@ -21,6 +21,22 @@ enum U8Enum : uint8_t {
 
 
 
+enum class U64Enum : uint64_t {
+  Biggest = UINT64_MAX,
+  One = 1,
+};
+
+enum class BoolEnum : bool { off, on };
+
+// The names are the same in Crystal
+enum AlikeEnum { alike = 1, Alike = 2, ALIKE = 3 };
+
+struct EnumUser {
+  static uint64_t number(U64Enum value) { return static_cast<uint64_t>(value); }
+  static BoolEnum toggle(BoolEnum value) { return value == BoolEnum::on ? BoolEnum::off : BoolEnum::on; }
+  static signed char tiny(signed char c = -1, unsigned char u = 255, char d = '\xff') { return c + (u == 255) + (d == '\xff'); }
+};
+
 template <typename T>
 class QFlags { };
 

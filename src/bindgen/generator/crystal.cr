@@ -313,6 +313,7 @@ module Bindgen
         typename = Bindgen::Crystal::Typename.new(@db)
         type = Parser::Type.parse(enumeration.origin.type)
         type_name = typename.qualified(*typename.wrapper(type))
+        converter = Bindgen::Crystal::Type.new(@db)
 
         # See the glue: the C++ name, for the Qt meta-object macros.
         puts "@[BindgenWrapper(#{enumeration.origin.name.inspect})]"
@@ -320,7 +321,9 @@ module Bindgen
         puts "@[Flags]" if enumeration.origin.flags?
         code_block "enum", enumeration.name, ":", type_name do
           enumeration.origin.values.each do |name, value|
-            puts "#{name} = #{value}"
+            value = converter.convert(value, type)
+            suffix = "_u64" if value.is_a?(UInt64) && value > Int64::MAX
+            puts "#{name} = #{value}#{suffix}"
           end
         end
       end

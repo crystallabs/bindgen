@@ -27,7 +27,8 @@ bool EnumMatchHandler::runOnEnum(Enum &e, const clang::EnumDecl *enumeration) {
 
 	for (const clang::EnumConstantDecl *field : enumeration->enumerators()) {
 		std::string name = field->getNameAsString();
-		int64_t value = field->getInitVal().getExtValue();
+		// Unsigned values above `INT64_MAX` wrap around, bindgen converts them back.
+		int64_t value = field->getInitVal().extOrTrunc(64).getSExtValue();
 		e.values[name] = value;
 	}
 

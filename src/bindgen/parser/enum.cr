@@ -21,7 +21,8 @@ module Bindgen
       @[JSON::Field(key: "isAnonymous")]
       getter? anonymous : Bool
 
-      # Enum fields
+      # Enum fields.  A value of an unsigned type above `Int64::MAX` is negative,
+      # see `Crystal::Type#convert`.
       getter values : Hash(String, Int64)
 
       # Documentation comment from the C++ source, without comment markers.

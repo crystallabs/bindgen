@@ -99,6 +99,8 @@ module Bindgen
             value = value.to_f32
           elsif type_name == "Float64"
             value = value.to_f64
+          elsif type_name == "UInt8"
+            value = value.to_u8! # A `char` may be signed in C++
           elsif !value.is_a?(Int)
             value = value.to_i
           end

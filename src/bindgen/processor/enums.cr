@@ -44,9 +44,13 @@ module Bindgen
         values = camelcase_fields(config, fields)
         values = without_flag_extremes(values) if is_flags
 
+        # Make configurable?  The type of a Crystal enum must be an integer.
+        type = enumeration.type
+        type = "unsigned char" if type.in?("bool", "_Bool")
+
         Parser::Enum.new(
           name: enumeration.name,
-          type: enumeration.type, # Make configurable?
+          type: type,
           flags: is_flags,
           anonymous: enumeration.anonymous?,
           values: values,
@@ -99,7 +103,7 @@ module Bindgen
 
       # CamelCases all field names, if they're not already camel-cased.
       private def camelcase_fields(config, fields)
-        fields.map do |key, value|
+        transform_keys_unique(fields) do |key|
           if config.camelcase
             unless key[0]?.try(&.uppercase?) && key[1]?.try(&.lowercase?)
               key = key.downcase.camelcase
@@ -108,8 +112,8 @@ module Bindgen
             key = key[0].upcase + key[1..]
           end
 
-          {key, value}
-        end.to_h
+          key
+        end
       end
 
       # Removes the common *prefix* from all *fields*.  If *prefix* is `true`,

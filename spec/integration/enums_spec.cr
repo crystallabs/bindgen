@@ -25,6 +25,24 @@ describe "enumeration types functionality" do
           Test::U8Enum.names.should eq(%w[D E])
           Test::U8Enum.values.map(&.to_i).should eq([0, 255])
           enum_type(Test::U8Enum).should eq(UInt8)
+
+          Test::U64Enum::Biggest.value.should eq(UInt64::MAX)
+          Test::EnumUser.number(Test::U64Enum::Biggest).should eq(UInt64::MAX)
+        end
+
+        it "supports enums of type bool" do
+          enum_type(Test::BoolEnum).should eq(UInt8)
+          Test::EnumUser.toggle(Test::BoolEnum::On).should eq(Test::BoolEnum::Off)
+          Test::EnumUser.toggle(Test::BoolEnum::Off).should eq(Test::BoolEnum::On)
+        end
+
+        it "keeps enumerators whose names are the same in Crystal" do
+          Test::AlikeEnum.names.should eq(%w[Alike Alike_2 Alike_3])
+          Test::AlikeEnum.values.map(&.to_i).should eq([1, 2, 3])
+        end
+
+        it "wraps default values around like C++" do
+          Test::EnumUser.tiny.should eq(1)
         end
       end
 
