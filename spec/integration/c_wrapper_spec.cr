@@ -69,7 +69,11 @@ describe "C-specific functionality" do
         end
       end
 
-      context "constants of any type" do
+      context "constants of any name and type" do
+        it "prefixes a leading digit" do
+          Test::Digit::DIGIT2_D.should eq(2)
+        end
+
         it "leaves out those of a type which can't be converted" do
           Test::Typed::INT.should eq(5)
           {{ Test::Typed.has_constant?("ENUM") }}.should be_false
@@ -86,6 +90,13 @@ describe "C-specific functionality" do
 
         it "defaults to Int32" do
           typeof(Test::Things::ThingOne.value).should eq(Int32)
+        end
+
+        it "makes up enumerators which aren't unique or valid names" do
+          Test::Numbered::Digit3d.value.should eq(3)
+          Test::Numbered::Two.value.should eq(2)
+          Test::Numbered::Two_2.value.should eq(22)
+          Test::Numbered::Big.value.should eq(0x80000000)
         end
 
         it "maps a flags enum type" do

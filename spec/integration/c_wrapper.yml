@@ -34,6 +34,13 @@ macros:
     map_as: Enum
     name: "Thing_\\1"
     destination: Things
+  "NUMBERED_(.*)": # Enumerators which aren't unique or valid names
+    map_as: Enum
+    type: unsigned int
+    destination: Numbered
+  "DIGIT_(.*)":
+    map_as: Constant
+    destination: Digit
   "TYPED_(.*)": # Constants of an unwrapped type are left out
     map_as: Constant
     destination: Typed

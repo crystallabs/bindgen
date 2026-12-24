@@ -56,6 +56,7 @@ module Bindgen
         macros.each do |define, match|
           next if define.function?
           name = Util.pattern_rewrite(config.name, match).underscore.upcase
+          name = "DIGIT#{name}" if name[0]?.try(&.ascii_number?)
           # Without a type, or a value, the macro couldn't be evaluated: Nothing
           # to copy.  Clang leaves an `auto` typed, uninitialized variable behind
           # for a definition which isn't an expression.
@@ -83,6 +84,7 @@ module Bindgen
 
         macros.each do |define, match|
           enumerator = Util.pattern_rewrite(config.name, match).downcase.camelcase
+          enumerator = "Digit#{enumerator}" if enumerator[0]?.try(&.ascii_number?)
           value = define.evaluated
 
           unless value.is_a? Int
@@ -90,7 +92,13 @@ module Bindgen
                   "Value for #define #{define.name} is non-Int: #{value.inspect}"
           end
 
-          values[enumerator] = value.to_i64
+          # Told apart by a number, like the enumerators of a C++ enumeration
+          count = 1
+          unique = enumerator
+          while values.has_key?(unique)
+            unique = "#{enumerator}_#{count += 1}"
+          end
+          values[unique] = value.to_i64! # See `Parser::Enum#values`
         end
 
         Parser::Enum.new(

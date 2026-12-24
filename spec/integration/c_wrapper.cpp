@@ -35,6 +35,13 @@
 #define ENUM_TWO 2
 #define ENUM_THREE 3
 
+#define NUMBERED_3D 3
+#define NUMBERED_two 2
+#define NUMBERED_TWO 22
+#define NUMBERED_BIG 0x80000000
+
+#define DIGIT_2D 2
+
 enum Unconverted { UnconvertedValue = 4 };
 #define TYPED_ENUM UnconvertedValue
 #define TYPED_INT 5
