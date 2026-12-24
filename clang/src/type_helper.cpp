@@ -560,11 +560,18 @@ bool TypeHelper::readValue(LiteralData &literal, const clang::QualType &qt,
 }
 
 void TypeHelper::addFunctionParameters(const clang::FunctionDecl *func, Method &m) {
-	for (unsigned i = 0; i < func->getNumParams(); i++) {
+	// The `this Foo &self` of C++23 isn't passed by the caller.
+#if CLANG_VERSION_MAJOR >= 18
+	unsigned first = func->hasCXXExplicitFunctionObjectParameter() ? 1 : 0;
+#else
+	unsigned first = 0;
+#endif
+
+	for (unsigned i = first; i < func->getNumParams(); i++) {
 		Argument arg = TypeHelper::processFunctionParameter(func->parameters()[i]);
 
 		if (arg.hasDefault && m.firstDefaultArgument < 0)
-			m.firstDefaultArgument = i;
+			m.firstDefaultArgument = i - first;
 
 		m.arguments.push_back(arg);
 	}

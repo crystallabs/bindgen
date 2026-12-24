@@ -91,13 +91,32 @@ static bool isNoexcept(const clang::FunctionProtoType *type) {
 // The specifiers an override of the virtual *method* has to repeat, besides
 // `const`.
 static std::string overrideSpecifiers(const clang::CXXMethodDecl *method) {
-	std::string specifiers;
-	if (method->getRefQualifier() == clang::RQ_LValue) specifiers = "&";
+	llvm::SmallVector<const char *, 3> specifiers;
+	if (method->isVolatile()) specifiers.push_back("volatile");
+	if (method->getRefQualifier() == clang::RQ_LValue) specifiers.push_back("&");
+	if (isNoexcept(method->getType()->castAs<clang::FunctionProtoType>())) specifiers.push_back("noexcept");
 
-	if (isNoexcept(method->getType()->castAs<clang::FunctionProtoType>()))
-		specifiers += specifiers.empty() ? "noexcept" : " noexcept";
+	return llvm::join(specifiers, " ");
+}
 
-	return specifiers;
+// Is *method* called on an object which is `const`, or on an rvalue only?  The
+// object may be an explicit parameter, like `this const Foo &self`.
+static bool isConstMethod(const clang::CXXMethodDecl *method) {
+#if CLANG_VERSION_MAJOR >= 18
+	if (method->isExplicitObjectMemberFunction()) {
+		clang::QualType self = method->getParamDecl(0)->getType();
+		return !self->isReferenceType() || self->getPointeeType().isConstQualified();
+	}
+#endif
+	return method->isConst();
+}
+
+static bool isRvalueMethod(const clang::CXXMethodDecl *method) {
+#if CLANG_VERSION_MAJOR >= 18
+	if (method->isExplicitObjectMemberFunction())
+		return method->getParamDecl(0)->getType()->isRValueReferenceType();
+#endif
+	return method->getRefQualifier() == clang::RQ_RValue;
 }
 
 // Is *method* a copy constructor or `operator=` written by the compiler?
@@ -116,11 +135,12 @@ bool RecordMatchHandler::runOnMethod(Method &m, Class &klass, const clang::CXXMe
 	}
 
 	// An rvalue-qualified method can't be called on a wrapped object.
-	if (method->isDeleted() || method->getRefQualifier() == clang::RQ_RValue)
+	if (method->isDeleted() || method->isConsteval() || method->hasAttr<clang::UnavailableAttr>() ||
+			isRvalueMethod(method))
 		return false;
 
 	m.className = TypeHelper::recordName(method->getParent());
-	m.isConst = method->isConst();
+	m.isConst = isConstMethod(method);
 	m.isVirtual = method->isVirtual();
 #if CLANG_VERSION_MAJOR >= 18
 	m.isPure = method->isPureVirtual();

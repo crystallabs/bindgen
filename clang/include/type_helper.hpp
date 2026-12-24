@@ -42,6 +42,14 @@ namespace TypeHelper {
 
 	Argument processFunctionParameter(const clang::ParmVarDecl *decl);
 
+	// Looks through the private and protected typedefs in *qt*, which C++ code
+	// outside of their class can't name.
+	clang::QualType accessibleType(clang::QualType qt, const clang::ASTContext &ctx);
+
+	// Returns the declaration of *func* which tells the most about it: The names
+	// and defaults of the arguments may be missing in others, like in `friend`s.
+	const clang::FunctionDecl *mainDeclaration(const clang::FunctionDecl *func);
+
 	void addFunctionParameters(const clang::FunctionDecl *func, Method &m);
 
 	// Returns the documentation comment of *decl*, without the comment
