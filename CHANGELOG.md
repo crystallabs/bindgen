@@ -20,6 +20,19 @@ Runtime:
   reference to a Crystal object holding the GC's lock: a collection at the
   wrong moment could deadlock, or give a collected object.
 * `#concat` of a sequential container with itself ends.
+* Finalizers don't run inside of `operator new`: a destructor could wait for a
+  lock the constructor holds, or change a container which was being changed.
+* An override or a block returning a class by value or reference returns a
+  default-constructed object if it raises, instead of crashing.
+* An object passed to an override or a block by `const` reference can be
+  stored: it was a wrapper of a temporary.  A converted result returned by
+  reference lives as long as the object, instead of dangling.
+* Instances of generic Crystal classes are the same objects when they come back
+  from C++.
+* `#to_h`, `#to_s` and `#inspect` of a map with containers as values work.
+* `super` in an override of an operator calls the C++ implementation; it
+  recursed endlessly.
+* Classes with their own `operator new` can be constructed.
 
 Signals, slots and properties of Crystal classes:
 
@@ -27,7 +40,8 @@ Signals, slots and properties of Crystal classes:
   a parent never instantiated knows its C++ class: a signal was emitted as
   another one, or crashed.
 * Wrapped enums are registered with `QMetaType`, so they can be used as types.
-* Generic classes can declare them.
+* Generic classes can declare them, of types other than their own type
+  arguments.
 * Connecting to a signal keeps the sender alive, like for a C++ class.
 * A property without `notify:` has no notify signal in Qt 6, where it had the
   first method of the class.
@@ -53,6 +67,17 @@ Classes and their methods:
   conversion functions of their own.
 * A class whose base has no wrapper doesn't inherit from it in Crystal, and a
   class deriving from a template instance compiles.
+* The methods a further base inherits are wrapped, and those of two bases
+  sharing a virtual method aren't replaced by one override.
+* A constructor taking a parent of the same class wins over the copy
+  constructor: `TreeWidgetItem.new(root)` was a copy of `root`.
+* Inherited constructors (`using Base::Base`) are wrapped, also those of an
+  instantiation whose argument is in a namespace.
+* A class abstract only by its destructor can be subclassed.  One which can't be
+  subclassed has no constructor.
+* The copy constructor and `operator=` of a class with a member which can't be
+  copied, like a `std::vector<std::unique_ptr<T>>`, aren't wrapped.
+* A setter whose further arguments have defaults keeps its `foo=` form.
 
 Copied structures, whose layout differed from the one of C++ or stopped the
 generator:
@@ -79,6 +104,18 @@ Parsing:
 * Templates, deleted and rvalue-only functions are skipped, and a class with a
   deleted destructor isn't destroyed.
 * The size of an aligned structure is right.
+* A missing header is an error; what the headers after it declare was missing.
+* Classes and enums which are declared only don't stop the clang tool, and such
+  a class can be wrapped, like the handle of a C library.
+* A structure can be listed by the name of its typedef, like `z_stream`.
+* Functions and operators declared repeatedly are wrapped once, with the names
+  and defaults of all declarations.  Friend operators of class templates are
+  wrapped.
+* Typedefs of containers are looked through, like one of `std::vector<int>`.
+* `volatile` methods, explicit object parameters and `requires` clauses are
+  supported; `consteval` and unavailable methods are skipped.
+* Macros using `_Pragma` are skipped, and functions hidden by a macro of the
+  same name can be called.
 
 C functions, macros and containers:
 
@@ -112,6 +149,15 @@ Generated code, which didn't compile or stopped the generator:
 * The cookbooks for C copy a structure returned by value.
 * Members of template instantiations, like `Outer<int>::Inner`, are told from
   the instantiation.
+* Pointers to containers are supported.  Containers of an unknown template, of
+  a class which can't be copied, or with a comparator are left out, and so are
+  a non-const reference or a pointer to a `std::function`.
+* Variadic C++ functions, and types like pointers to members, complex numbers
+  or vectors, are left out.
+* Members whose names are the same in Crystal, like `y` and `Y`, are told apart,
+  and leading underscores of constants and types are removed.
+* An `output:` with a `%` writes complete C++ files.
+* The type discovery supports classes in a namespace.
 
 Configuration and tools:
 
@@ -132,6 +178,17 @@ Configuration and tools:
   relative `--chdir` from the directory it's called in.
 * The clang tool builds with LLVM 21, with clang in a directory whose name has
   a space, and keeps the compiler flags after an unknown warning flag.
+* A configuration may be outside of the current directory, `output:` may use
+  variables with `build:`, and bindgen exits with the exit code of that command.
+* Braces which aren't a variable are kept in templated strings, like `${HOME}`.
+* `--var` wins over the environment.
+* `<<+:` doesn't change other mappings with the same YAML anchor.  Embedded files
+  and conditional branches may be empty, and a syntax error in an embedded file
+  names it.
+* Empty include paths are left out, and files which aren't UTF-8 don't stop the
+  search for paths, which prefers the first of equal versions.
+* `qreal` is `Float64` on ARM too, and `ulong` has 32 bits on 32-bit systems.
+* `tool.sh` works after the installation was moved.
 
 ### Changed
 
