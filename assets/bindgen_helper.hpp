@@ -128,6 +128,29 @@ static std::shared_ptr<Proc> bindgen_hold_proc(const Proc &proc) {
   return std::shared_ptr<Proc>(held, [](Proc *p) { GC_FREE(p); });
 }
 
+/* Allocates with `malloc`, for memory allocated while holding a lock: The
+ * `operator new` below allocates on the GC heap, which may start a collection
+ * and run finalizers, whose destructors may want the same lock.
+ */
+template <typename T>
+struct BindgenMallocAllocator {
+  typedef T value_type;
+
+  BindgenMallocAllocator() noexcept { }
+  template <typename U> BindgenMallocAllocator(const BindgenMallocAllocator<U> &) noexcept { }
+
+  T *allocate(std::size_t count) {
+    void *memory = std::malloc(count * sizeof(T));
+    if (memory == nullptr) throw std::bad_alloc();
+    return static_cast<T *>(memory);
+  }
+
+  void deallocate(T *memory, std::size_t) noexcept { std::free(memory); }
+
+  template <typename U> bool operator==(const BindgenMallocAllocator<U> &) const noexcept { return true; }
+  template <typename U> bool operator!=(const BindgenMallocAllocator<U> &) const noexcept { return false; }
+};
+
 /* Type discovery, see SPEC.md §2.3.7: finds the wrapped class of the object a
  * `Base` pointer points to, so that the wrapper is of the most derived class
  * the binding knows.  The generated `DISCOVER` function of a class holds the
@@ -150,8 +173,10 @@ struct BindgenTypeDiscovery {
     void *(*cast)(Base *);
   };
 
-  const std::vector<Entry> entries;
-  std::unordered_map<std::type_index, const Entry *> known;
+  typedef BindgenMallocAllocator<std::pair<const std::type_index, const Entry *>> KnownAllocator;
+
+  const std::vector<Entry, BindgenMallocAllocator<Entry>> entries;
+  std::unordered_map<std::type_index, const Entry *, std::hash<std::type_index>, std::equal_to<std::type_index>, KnownAllocator> known;
   std::mutex mutex;
 
   BindgenTypeDiscovery(std::initializer_list<Entry> list) : entries(list) {
