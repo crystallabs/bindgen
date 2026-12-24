@@ -386,4 +386,15 @@ describe "clang tool classes feature" do
       "classes.User.methods.0.arguments": [{baseName: "Foo"}],
     )
   end
+
+  it "exports documentation comments in another encoding as valid UTF-8" do
+    clang_tool(
+      <<-CPP,
+        /// Caf\xE9.
+        struct Doc { };
+        CPP
+      "-c Doc",
+      "classes.Doc.doc": "Caf\uFFFD.",
+    )
+  end
 end

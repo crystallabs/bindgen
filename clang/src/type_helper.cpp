@@ -8,6 +8,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/RawCommentList.h"
 #include "llvm/ADT/StringExtras.h"
+#include "llvm/Support/JSON.h"
 
 #include <map>
 
@@ -599,5 +600,6 @@ std::string TypeHelper::docComment(const clang::Decl *decl) {
 	const clang::RawComment *comment = ctx.getRawCommentForAnyRedecl(decl);
 	if (!comment) return std::string();
 
-	return comment->getFormattedText(ctx.getSourceManager(), ctx.getDiagnostics());
+	// Headers may be in another encoding, but the Crystal source must be UTF-8.
+	return llvm::json::fixUTF8(comment->getFormattedText(ctx.getSourceManager(), ctx.getDiagnostics()));
 }
