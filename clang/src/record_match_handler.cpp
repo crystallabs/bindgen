@@ -145,14 +145,58 @@ static int packAlignment(const clang::CXXRecordDecl *record) {
 	return 0;
 }
 
+// Can an instance of *record* be assigned to another one?  Told from the
+// declarations, as `std::is_copy_assignable` makes clang declare the implicit
+// `operator=` of the class, which would be wrapped then.
+static bool isCopyAssignable(const clang::CXXRecordDecl *record, bool isBase = false) {
+	record = record->getDefinition();
+	if (!record || record->isDependentType() || record->isInvalidDecl()) return true;
+
+	bool declared = false;
+	for (const clang::CXXMethodDecl *method : record->methods()) {
+		if (!method->isCopyAssignmentOperator()) continue;
+		declared = true;
+		if (method->isDeleted()) continue;
+		if (method->getAccess() == clang::AS_public) return true;
+		if (isBase && method->getAccess() == clang::AS_protected) return true;
+	}
+
+	if (declared) return false;
+
+	// The implicit `operator=` is deleted in these cases.
+	if (record->hasUserDeclaredMoveConstructor() || record->hasUserDeclaredMoveAssignment()) return false;
+
+	for (const clang::CXXBaseSpecifier &base : record->bases()) {
+		const clang::CXXRecordDecl *baseRecord = base.getType()->getAsCXXRecordDecl();
+		if (baseRecord && !isCopyAssignable(baseRecord, true)) return false;
+	}
+
+	for (const clang::FieldDecl *field : record->fields()) {
+		if (field->getType()->isReferenceType()) return false;
+
+		clang::QualType type = record->getASTContext().getBaseElementType(field->getType());
+		if (type.isConstQualified()) return false;
+
+		const clang::CXXRecordDecl *fieldRecord = type->getAsCXXRecordDecl();
+		if (!fieldRecord) continue;
+		if (!isCopyAssignable(fieldRecord)) return false;
+		if (record->isUnion() && !fieldRecord->hasTrivialCopyAssignment()) return false;
+	}
+
+	return true;
+}
+
 bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *record) {
 	const auto *typeInfoResult = m_document.findTypeInfoResult(klass.name);
 
 	// `std::is_default_constructible` is false for an abstract class, which
-	// a subclass still constructs through its default constructor.
+	// a subclass still constructs through its default constructor.  The same
+	// goes for the copy constructor.
 	klass.hasDefaultConstructor = record->hasDefaultConstructor() &&
 		(record->isAbstract() || !(typeInfoResult && !typeInfoResult->isDefaultConstructible));
-	klass.hasCopyConstructor = record->hasCopyConstructorWithConstParam();
+	klass.hasCopyConstructor = record->hasCopyConstructorWithConstParam() &&
+		(record->isAbstract() || !(typeInfoResult && !typeInfoResult->isCopyConstructible));
+	klass.isCopyAssignable = isCopyAssignable(record);
 	klass.hasUserDeclaredConstructor = record->hasUserDeclaredConstructor();
 	klass.isAbstract = record->isAbstract();
 	klass.isFinal = record->isEffectivelyFinal();

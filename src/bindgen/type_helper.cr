@@ -46,6 +46,12 @@ module Bindgen
       end
     end
 
+    # Returns the class of *type*, if it's a wrapped class passed by value.
+    def class_of_value(type : Parser::Type) : Parser::Class?
+      return if type.pointer > 0 || type.c_array?
+      @db[type]?.try(&.graph_node).as?(Graph::Class).try(&.origin)
+    end
+
     # Returns the name of the class *class_name* in C++ code.  An anonymous
     # class can only be named through the `typedef` added by
     # `Processor::InstanceProperties`.

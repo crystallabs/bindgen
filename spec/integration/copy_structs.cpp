@@ -275,3 +275,45 @@ struct ConfigNilable {
   bool *bool_ptr;
   Point *point_ptr;
 };
+
+struct NotCopied {
+  int value = 3;
+
+  NotCopied() { }
+  NotCopied(const NotCopied &) = delete;
+  NotCopied &operator=(const NotCopied &) = delete;
+};
+
+class NotAssigned {
+public:
+  int value = 4;
+
+  NotAssigned() { }
+  NotAssigned(const NotAssigned &) = default;
+
+private:
+  NotAssigned &operator=(const NotAssigned &);
+};
+
+struct ConstantMember {
+  const int value = 5;
+};
+
+// Has no `operator=` either, as its base class has none.
+struct ConstantBase : ConstantMember {
+  int other = 6;
+};
+
+// Without a default value, this would be an aggregate if not for `NotCopied`.
+struct Uncopyable {
+  NotCopied not_copied;
+  int number;
+};
+
+struct Unassignable {
+  NotAssigned not_assigned;
+  ConstantMember constant;
+  ConstantBase constant_base;
+  const NotCopied not_copied;
+  NotCopied *pointer = nullptr;
+};

@@ -56,14 +56,33 @@ module Bindgen
             add_static_constant(klass, field, init)
           else
             # Methods win over property methods with the same Crystal name.
-            add_getter(klass, access, field_type, field, static, method_name) unless taken.includes?({method_name, 0})
-            unless field.const? || field.const_pointer? || field.c_array? || taken.includes?({method_name + "=", 1})
+            add_value_getter(klass, access, field_type, field, static, method_name) unless taken.includes?({method_name, 0})
+            if assignable?(field) && !taken.includes?({method_name + "=", 1})
               add_setter(klass, access, field_type, field, static, method_name)
             end
           end
         end
 
         super
+      end
+
+      # Can the *field* be written to in C++?
+      private def assignable?(field) : Bool
+        return false if field.const? || field.const_pointer? || field.c_array?
+        class_of_value(field).try(&.copy_assignable?) != false
+      end
+
+      # Adds a getter returning the value of the *field*, or its address if its
+      # class can't be copied.
+      private def add_value_getter(klass, access, field_type, field, static, method_name)
+        value_class = class_of_value(field)
+
+        if value_class && !value_class.has_copy_constructor?
+          type = value_class.as_type(const: field.const?)
+          add_getter(klass, access, type, field, static, method_name, AddressGetterBody.new)
+        else
+          add_getter(klass, access, field_type, field, static, method_name)
+        end
       end
 
       # Does a wrapper, a class hosting the structure or a `kind: Struct`

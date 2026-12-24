@@ -163,6 +163,7 @@ struct Class {
 	clang::TagTypeKind typeKind; // Class, struct, or union?
 	bool hasDefaultConstructor;
 	bool hasCopyConstructor;
+	bool isCopyAssignable; // Can an instance be assigned to another one?
 	bool hasUserDeclaredConstructor; // Any constructor written in the class, even if defaulted or deleted?
 	bool isDestructible = true; // Does this class have a public or protected destructor?
 	bool isAbstract; // Does the class have pure virtual methods?
@@ -207,12 +208,13 @@ JsonStream &operator<<(JsonStream &s, const Macro &value);
 
 // type properties gathered from instantiations of `BindgenTypeInfo`
 struct TypeInfoResult {
-	bool isDefaultConstructible;
+	bool isDefaultConstructible = true;
+	bool isCopyConstructible = true;
 };
 
 // Version of the output format.  Increase it together with
 // `Bindgen::Parser::Document::FORMAT_VERSION` whenever the output changes.
-static const int BG_FORMAT_VERSION = 12;
+static const int BG_FORMAT_VERSION = 13;
 
 struct Document {
 	JsonMap<std::string, Enum> enums;

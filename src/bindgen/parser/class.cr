@@ -23,6 +23,11 @@ module Bindgen
       @[JSON::Field(key: "hasCopyConstructor")]
       getter? has_copy_constructor : Bool
 
+      # Can an instance be assigned to another one?  Not if it has a constant
+      # member, or a deleted or private `operator=`.
+      @[JSON::Field(key: "isCopyAssignable")]
+      getter? copy_assignable : Bool
+
       # Does the type declare any constructor itself?  This includes defaulted
       # (`= default`) and deleted ones, which `#methods` can't tell: A defaulted
       # constructor is `Method#builtin?`, and a deleted one isn't listed.
@@ -84,7 +89,7 @@ module Bindgen
 
       def initialize(
         @name, @byte_size = 0, @pack_alignment = 0, @has_default_constructor = false,
-        @has_copy_constructor = false, @has_user_declared_constructor = false,
+        @has_copy_constructor = false, @copy_assignable = true, @has_user_declared_constructor = false,
         @type_kind = TypeKind::Class,
         @abstract = false, @final = false, @polymorphic = false, @trivially_copyable = true,
         @standard_layout = true, @anonymous = false, @destructible = true,

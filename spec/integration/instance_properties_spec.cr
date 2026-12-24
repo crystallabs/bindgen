@@ -203,6 +203,25 @@ describe "C++ instance properties" do
           {{ Test::Props.has_method?("position_const_ptr=") }}.should be_false
         end
 
+        it "is ignored for members of a class that can't be assigned" do
+          object = Test::Unassignable.new
+          object.not_assigned.value.should eq(4)
+          object.constant.value.should eq(5)
+          {{ Test::Unassignable.has_method?("not_assigned=") }}.should be_false
+          object.constant_base.other.should eq(6)
+          {{ Test::Unassignable.has_method?("constant=") }}.should be_false
+          {{ Test::Unassignable.has_method?("constant_base=") }}.should be_false
+          {{ Test::Unassignable.has_method?("pointer=") }}.should be_true
+        end
+
+        it "refers to members of a class that can't be copied" do
+          object = Test::Uncopyable.new
+          object.not_copied.value = 7
+          object.not_copied.value.should eq(7)
+          {{ Test::Uncopyable.has_method?("not_copied=") }}.should be_false
+          Test::Unassignable.new.not_copied.value.should eq(3)
+        end
+
         it "supports pointer members" do
           props = Test::Props.new(5, 8)
           props.position_ptr = Test::Point.new(60, 61)

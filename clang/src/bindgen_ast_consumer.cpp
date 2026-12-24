@@ -152,11 +152,15 @@ void BindgenASTConsumer::HandleTranslationUnit(clang::ASTContext &ctx) {
 static void runTypeInfoResult(TypeInfoResult &info, const clang::ClassTemplateSpecializationDecl *spec, clang::ASTContext &ctx) {
 	for (clang::Decl *decl : spec->decls()) {
 		if (auto var_decl = llvm::dyn_cast<clang::VarDecl>(decl)) {
-			if (var_decl->getName() == "isDefaultConstructible") {
-				LiteralData data;
-				TypeHelper::readValue(data, var_decl->getType(), ctx, var_decl->getInit());
-				info.isDefaultConstructible = data.container.bool_value;
-			}
+			bool *trait = llvm::StringSwitch<bool *>(var_decl->getName())
+				.Case("isDefaultConstructible", &info.isDefaultConstructible)
+				.Case("isCopyConstructible", &info.isCopyConstructible)
+				.Default(nullptr);
+			if (!trait) continue;
+
+			LiteralData data;
+			TypeHelper::readValue(data, var_decl->getType(), ctx, var_decl->getInit());
+			*trait = data.container.bool_value;
 		}
 	}
 }

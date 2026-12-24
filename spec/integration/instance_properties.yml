@@ -25,6 +25,12 @@ classes:
   TemplateMembers: TemplateMembers
   NestedProtected: NestedProtected
   NestedPrivate: NestedPrivate
+  NotCopied: NotCopied
+  NotAssigned: NotAssigned
+  ConstantMember: ConstantMember
+  ConstantBase: ConstantBase
+  Uncopyable: Uncopyable
+  Unassignable: Unassignable
 
 types:
   Point:
