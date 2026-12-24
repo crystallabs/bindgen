@@ -117,6 +117,15 @@ describe "copied structure validation" do
     errors.should contain("Struct UnknownPointerMember: Field opaque has unreachable type Opaque")
   end
 
+  it "tells why a variadic function can't be bound directly" do
+    code, errors = copy_structures(functions: "^variadic_.*")
+    code.should eq(1)
+    errors.should contain("must be directly bound, but its type variadic_code is converted, " \
+                          "as it isn't configured in `classes:` or `enums:` at Test::Taken.variadic_c(")
+    errors.should contain("must be directly bound, but it isn't an external `extern \"C\"` function " \
+                          "at Test::Taken.variadic_cpp(")
+  end
+
   it "reports each type which isn't configured once" do
     code, errors = copy_structures(functions: "^take_unknown.*")
     code.should eq(1)

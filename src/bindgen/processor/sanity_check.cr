@@ -270,9 +270,21 @@ module Bindgen
         end
 
         if method.origin.variadic? && method.tag?(Graph::Method::EXPLICIT_BIND_TAG).nil?
-          err = "Variadic function must be directly bound"
-          add_error(method, err)
+          add_error(method, "Variadic function must be directly bound, but #{unbindable_reason(method.origin)}")
         end
+      end
+
+      # Why the variadic *method* can't be bound directly, see `ExternC`.
+      private def unbindable_reason(method : Parser::Method) : String
+        return %[it isn't an external `extern "C"` function] unless method.extern_c?
+
+        pass = Cpp::Pass.new(@db)
+        converted = method.arguments.find { |arg| !arg.variadic? && !pass.to_cpp(arg).conversion.no_op? }
+        converted ||= method.return_type unless pass.to_crystal(method.return_type).conversion.no_op?
+        return "the `extern_c` processor didn't run" if converted.nil?
+
+        hint = ", as it isn't configured in `classes:` or `enums:`" if @db[converted]?.nil?
+        "its type #{converted.full_name} is converted#{hint}"
       end
 
       # Checks if *args1* and *arg2* represent ambiguous method signatures.

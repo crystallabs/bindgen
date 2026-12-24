@@ -177,3 +177,8 @@ struct PackedNoEffect {
   short s;
 };
 #pragma pack(pop)
+
+// Variadic functions which can't be bound directly.
+enum variadic_code { variadic_ok };
+extern "C" variadic_code variadic_c(int option, ...) { return variadic_ok; }
+int variadic_cpp(int option, ...) { return option; }
