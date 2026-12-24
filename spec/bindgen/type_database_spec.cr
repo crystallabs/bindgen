@@ -297,6 +297,19 @@ describe Bindgen::TypeDatabase::MethodPattern do
     end
   end
 
+  describe ".normalize of function and array pointers" do
+    it "writes them like the clang tool" do
+      {
+        "f(void (*)(int), int)"            => "f(void (*)(int), int)",
+        "f(void(*)(int*),int)"             => "f(void (*)(int *), int)",
+        "f(int (*)[4], const float(&)[3])" => "f(int (*)[4], const float (&)[3])",
+        "f(const char *const *)"           => "f(const char *const *)",
+      }.each do |source, normalized|
+        Bindgen::TypeDatabase::MethodPattern.normalize(source).should eq(normalized)
+      end
+    end
+  end
+
   describe "#matches?" do
     it "matches every overload by name" do
       pattern = Bindgen::TypeDatabase::MethodPattern.new("f")

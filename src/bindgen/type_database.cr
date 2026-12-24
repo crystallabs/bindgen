@@ -88,7 +88,8 @@ module Bindgen
         arguments = arguments
           .gsub(/\s+/, " ")
           .gsub(/\s*([*&])\s*/, "\\1")
-          .gsub(/([^\s*&])([*&])/, "\\1 \\2")
+          .gsub(/([^\s*&(])([*&])/, "\\1 \\2")
+          .gsub(/\s*\(([*&]+)\)\s*/, " (\\1)") # A function or array pointer
           .gsub(/\s*\)/, ")")
           .gsub(/\s*,\s*/, ", ")
           .gsub(/\)\s*const$/, ") const")
