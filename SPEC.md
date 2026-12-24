@@ -1391,9 +1391,9 @@ second the connection method, which are then exposed as Crystal wrappers.
 
 ### §Q.1.1 Signal connection object
 
-The connection method returns an connection object, which responds to
-`#disconnect`.  Calling this method breaks the connection.  Subsequent calls to
-this method have no effect.
+The connection method returns a connection object.  Passing it to
+`Qt::Object.disconnect` breaks the connection, which returns `false` if it was
+broken already.
 
 ### §Q.1.2 Overloaded signals
 
