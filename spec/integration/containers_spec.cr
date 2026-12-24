@@ -353,6 +353,22 @@ describe "container instantiation feature" do
           roots.to_h.should eq({4 => -2.0, 16 => 4.0})
         end
       end
+
+      it "looks through typedefs of containers" do
+        subject = Test::Typedefs.new
+        subject.shorts.to_a.should eq([2, 3])
+        subject.sum([4i16, 5i16]).should eq(9)
+        subject.nested.to_a.map(&.to_a).should eq([[2, 3], [4]])
+        subject.table.to_a.map { |key, list| {key, list.to_a} }.should eq([{"a", [1]}])
+      end
+
+      it "supports strings in a class template" do
+        stack = Test::StringStack.new
+        stack.push("one")
+        stack.push("two")
+        stack.top.should eq("two")
+        stack.all.to_a.should eq(["one", "two"])
+      end
     end
   end
 end

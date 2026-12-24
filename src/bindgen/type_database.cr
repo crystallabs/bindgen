@@ -560,8 +560,12 @@ module Bindgen
     # alias of its own, like `QFileInfoList`, to the type the parser reports it
     # names, like `QList<QFileInfo>`, as if it were an alias of it.
     private def resolve_typedef(type : Parser::Type) : Parser::Type
+      if template = type.template
+        return resolve_template_typedefs(type, template)
+      end
+
       desugared = type.desugared
-      return type if desugared.nil? || type.template
+      return type if desugared.nil?
       return type if @types.has_key?(type.base_name) || @aliases.has_key?(type.base_name)
 
       # A typedef on the way with rules of its own wins over the canonical
@@ -570,6 +574,25 @@ module Bindgen
       target = type.typedefs.try &.find { |name| @types.has_key?(name) || @aliases.has_key?(name) }
 
       type.substitute({type.base_name => Parser::Type.parse(target || desugared)}).substitute(@aliases)
+    end
+
+    # Looks through the typedefs in the arguments of the *template* of *type*,
+    # at any depth, like `#resolve_typedef`.
+    private def resolve_template_typedefs(type : Parser::Type, template) : Parser::Type
+      replacements = {} of String => Parser::Type
+      collect_template_typedefs(template, replacements)
+      replacements.empty? ? type : type.substitute(replacements)
+    end
+
+    private def collect_template_typedefs(template, replacements) : Nil
+      template.arguments.each do |arg|
+        if nested = arg.template
+          collect_template_typedefs(nested, replacements)
+        elsif arg.desugared
+          resolved = resolve_typedef(arg.unqualified_typedef)
+          replacements[arg.base_name] = resolved unless resolved.base_name == arg.base_name
+        end
+      end
     end
 
     # Adds a type *rules* as *name*.  Overwrites any old rules previously added

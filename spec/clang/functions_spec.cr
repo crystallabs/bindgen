@@ -271,4 +271,101 @@ describe "clang tool functions feature" do
       ],
     )
   end
+
+  it "exports types under names which can be used elsewhere" do
+    clang_tool(
+      <<-CPP,
+        #include <functional>
+        typedef struct Handle_ *HandleP;
+        namespace ns {
+          struct Item { };
+          void bg_each(std::function<int(Item *)> block);
+        }
+        void bg_close(const HandleP handle);
+        inline auto bg_automatic() { return 1; }
+        inline auto &bg_reference() { static ns::Item item; return item; }
+        decltype(sizeof(int)) bg_size();
+        CPP
+      "-f '.*bg_.*'",
+      functions: [
+        {name: "bg_each", arguments: [{fullName: "std::function<int (ns::Item *)>"}]},
+        {name: "bg_close", arguments: [{fullName: "Handle_ *const", pointer: 1}]},
+        {name: "bg_automatic", returnType: {fullName: "int"}},
+        {name: "bg_reference", returnType: {fullName: "ns::Item &"}},
+        {name: "bg_size", returnType: {fullName: "unsigned long"}},
+      ],
+    )
+  end
+
+  it "exports what a typedef of a container names" do
+    clang_tool(
+      <<-CPP,
+        #include <map>
+        #include <string>
+        #include <vector>
+        typedef std::vector<int> Ints;
+        typedef std::map<std::string, Ints> Table;
+        Ints bg_ints();
+        std::vector<Ints> bg_nested();
+        void bg_table(const Table &table);
+        CPP
+      "-f 'bg_.*'",
+      functions: [
+        {name: "bg_ints", returnType: {baseName: "Ints", desugared: "std::vector<int>"}},
+        {name: "bg_nested", returnType: {template: {arguments: [{baseName: "Ints", desugared: "std::vector<int>"}]}}},
+        {name: "bg_table", arguments: [{baseName: "Table", desugared: "std::map<std::string, std::vector<int>>"}]},
+      ],
+    )
+  end
+
+  it "exports a function declared repeatedly once" do
+    clang_tool(
+      <<-CPP,
+        int redeclared(int, int);
+        int redeclared(int first, int second = 2);
+        int redeclared(int, int);
+        CPP
+      "-f redeclared",
+      functions: [
+        {name: "redeclared", firstDefaultArgument: 1, arguments: [{name: "first"}, {name: "second", value: 2}]},
+      ],
+    )
+  end
+
+  it "doesn't export a renamed symbol as C function" do
+    clang_tool(
+      <<-CPP,
+        extern "C" {
+          int fn_renamed() __asm__("other_symbol");
+          int fn_plain();
+        }
+        CPP
+      "-f 'fn_.*'",
+      functions: [
+        {name: "fn_renamed", isExternC: false},
+        {name: "fn_plain", isExternC: true},
+      ],
+    )
+  end
+
+  it "doesn't export functions which can't be called by name" do
+    clang_tool(
+      <<-CPP,
+        struct Value { int v; };
+        bool operator==(const Value &a, const Value &b);
+        unsigned long long operator""_km(unsigned long long value);
+        namespace { int hidden() { return 1; } }
+        int gone() __attribute__((unavailable));
+        int visible();
+        CPP
+      "-f '.*'",
+      functions: [{name: "visible"}],
+    )
+  end
+
+  it "fails if a header is missing" do
+    expect_raises(JSON::ParseException) do # No result
+      clang_tool(%(#include "bindgen_no_such_header.h"\nint foo();\n), "-f foo", functions: [] of String)
+    end
+  end
 end

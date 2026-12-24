@@ -379,6 +379,13 @@ module Bindgen
         end
       end
 
+      # The typedef itself, without `const` and indirections around it.
+      def unqualified_typedef : Type
+        Type.new(kind: @kind, const: false, reference: false, builtin: @builtin, void: @void, pointer: 0,
+          base_name: @base_name, full_name: @base_name, template: nil, nilable: false,
+          desugared: @desugared, typedefs: @typedefs)
+      end
+
       # Performs type substitution with the given *replacements*.
       #
       # Substitution is performed if this type's base name is exactly one of the

@@ -408,3 +408,22 @@ std::optional<Point> Containers::maybePoint(bool some) {
   if (some) return Point{ 3, 4 };
   return std::nullopt;
 }
+
+// Typedefs without rules, also as elements.
+typedef std::vector<short> Shorts;
+typedef std::map<std::string, Shorts> ShortTable;
+
+struct Typedefs {
+  Shorts shorts() { return {2, 3}; }
+  int sum(const Shorts &list) { int s = 0; for (short i : list) s += i; return s; }
+  std::vector<Shorts> nested() { return {{2, 3}, {4}}; }
+  ShortTable table() { return {{"a", {1}}}; }
+};
+
+// The members have the class `std::string` names, not the typedef.
+template <typename T> struct Stack {
+  std::vector<T> items;
+  void push(const T &item) { items.push_back(item); }
+  T top() const { return items.back(); }
+  std::vector<T> all() const { return items; }
+};

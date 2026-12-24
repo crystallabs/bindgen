@@ -193,6 +193,23 @@ Type TypeHelper::qualTypeToType(const clang::QualType &qt, clang::ASTContext &ct
 	return type;
 }
 
+// Looks through sugar without a name C++ code elsewhere can use: `auto`,
+// `decltype(m_value)`, `__underlying_type(E)`, or the `__size_t` of `sizeof`.
+static clang::QualType desugarUnnameable(clang::QualType qt, clang::ASTContext &ctx) {
+	while (true) {
+		const clang::Type *ptr = qt.getTypePtr();
+		bool unnameable = llvm::isa<clang::AutoType, clang::DecltypeType, clang::TypeOfExprType, clang::TypeOfType, clang::UnaryTransformType>(ptr);
+#if CLANG_VERSION_MAJOR >= 22
+		unnameable = unnameable || llvm::isa<clang::PredefinedSugarType>(ptr);
+#endif
+		if (!unnameable) return mapPointee(qt, ctx, [&](clang::QualType type) { return desugarUnnameable(type, ctx); });
+
+		clang::QualType step = ctx.getQualifiedType(qt->getLocallyUnqualifiedSingleStepDesugaredType(), qt.getLocalQualifiers());
+		if (step == qt) return qt; // Not deduced
+		qt = step;
+	}
+}
+
 // Looks through the typedefs a class template instantiation declares, like
 // `QList<QString>::value_type`: Their names are not useful to the binding, but
 // the types they refer to are.  Other typedefs are kept, as type rules may
@@ -295,15 +312,90 @@ static clang::QualType desugarAliasTemplates(clang::QualType qt, clang::ASTConte
 	return qt;
 }
 
-void TypeHelper::qualTypeToType(Type &target, const clang::QualType &given, clang::ASTContext &ctx) {
-	clang::QualType qt = desugarAliasTemplates(desugarInstantiationTypedefs(given, ctx), ctx);
+// Looks through the typedefs in *qt*, also those in template arguments:
+// `QVector<QPair<double, QVariant>>` for `QVariantAnimation::KeyValues`.  Unlike
+// the canonical type, a `std::vector<int>` has no allocator as argument then.
+static clang::QualType desugarTypedefs(clang::QualType qt, clang::ASTContext &ctx) {
+	while (true) {
+		qt = desugarUnnameable(desugarAliasTemplates(qt, ctx), ctx);
+		const auto *typedefType = qt->getAs<clang::TypedefType>();
+		if (!typedefType || !qt->isTypedefNameType()) break;
 
-	// A deduced `auto` is named by the deduced type, fully qualified.
-	if (const auto *autoType = qt->getContainedAutoType()) {
-		if (autoType->isDeduced()) {
-			qt = ctx.getQualifiedType(autoType->getDeducedType(), qt.getLocalQualifiers());
+		qt = ctx.getQualifiedType(typedefType->desugar(), qt.getQualifiers());
+	}
+
+	auto recurse = [&](clang::QualType type) { return desugarTypedefs(type, ctx); };
+	const clang::Type *ptr = qt.getTypePtr();
+#if CLANG_VERSION_MAJOR < 22
+	if (const auto *elab = llvm::dyn_cast<clang::ElaboratedType>(ptr)) ptr = elab->getNamedType().getTypePtr();
+#endif
+
+	if (const auto *tmpl = llvm::dyn_cast<clang::TemplateSpecializationType>(ptr)) {
+		return mapTemplateArguments(qt, tmpl, ctx, recurse, true);
+	}
+
+	return mapPointee(qt, ctx, recurse);
+}
+
+// The type `std::string`, or a null type if the code doesn't include it.
+static clang::QualType standardString(clang::ASTContext &ctx) {
+	static const clang::ASTContext *known = nullptr;
+	static clang::QualType string;
+	if (known == &ctx) return string;
+
+	known = &ctx;
+	string = clang::QualType();
+	for (const clang::NamedDecl *ns : ctx.getTranslationUnitDecl()->lookup(&ctx.Idents.get("std"))) {
+		const auto *context = llvm::dyn_cast<clang::NamespaceDecl>(ns);
+		if (!context) continue;
+
+		for (const clang::NamedDecl *decl : context->lookup(&ctx.Idents.get("string"))) {
+			if (const auto *typedefDecl = llvm::dyn_cast<clang::TypedefNameDecl>(decl)) {
+				string = ctx.getTypeDeclType(typedefDecl);
+			}
 		}
 	}
+
+	return string;
+}
+
+// Replaces the class `std::string` names by the typedef, which the type rules
+// know, in *qt*: the members of a `Stack<std::string>` have the class.
+static clang::QualType nameStrings(clang::QualType qt, clang::ASTContext &ctx) {
+	if (qt->isTypedefNameType()) return qt;
+
+	auto recurse = [&](clang::QualType type) { return nameStrings(type, ctx); };
+	const clang::Type *ptr = qt.getTypePtr();
+	while (const auto *subst = llvm::dyn_cast<clang::SubstTemplateTypeParmType>(ptr)) {
+		ptr = subst->getReplacementType().getTypePtr();
+	}
+
+	if (ptr->isRecordType()) {
+		clang::QualType string = standardString(ctx);
+		if (!string.isNull() && ctx.hasSameUnqualifiedType(qt, string)) {
+			return ctx.getQualifiedType(string, qt.getQualifiers());
+		}
+	}
+
+#if CLANG_VERSION_MAJOR < 22
+	if (const auto *elab = llvm::dyn_cast<clang::ElaboratedType>(ptr)) ptr = elab->getNamedType().getTypePtr();
+#endif
+
+	if (const auto *tmpl = llvm::dyn_cast<clang::TemplateSpecializationType>(ptr)) {
+		return mapTemplateArguments(qt, tmpl, ctx, recurse);
+	}
+
+	return mapPointee(qt, ctx, recurse);
+}
+
+void TypeHelper::qualTypeToType(Type &target, const clang::QualType &given, clang::ASTContext &ctx) {
+	clang::QualType qt = given;
+	while (true) {
+		clang::QualType step = desugarUnnameable(desugarAliasTemplates(desugarInstantiationTypedefs(qt, ctx), ctx), ctx);
+		if (step == qt) break;
+		qt = step;
+	}
+	qt = nameStrings(qt, ctx);
 
 #if CLANG_VERSION_MAJOR >= 22
 	clang::QualType ut = qt; // `ElaboratedType` is gone.
@@ -377,13 +469,13 @@ void TypeHelper::qualTypeToType(Type &target, const clang::QualType &given, clan
 	// A typedef is reported with the type it names too, like `QList<QFileInfo>`
 	// for `QFileInfoList`, so bindgen can look through it if it has no rules.
 	if (qt->isTypedefNameType()) {
-		// The canonical type, so typedefs nested in template arguments are
-		// resolved too: `QVector<QPair<double, QVariant>>` for
-		// `QVariantAnimation::KeyValues`.  The typedefs on the way, like
-		// `std::chrono::nanoseconds` of `QElapsedTimer::Duration`, may have
-		// rules of their own, so they are reported too.
-		clang::QualType desugared = qt.getCanonicalType().getUnqualifiedType();
-		target.desugared = fullyQualifiedName(desugared, ctx);
+		// The typedefs on the way, like `std::chrono::nanoseconds` of
+		// `QElapsedTimer::Duration`, may have rules of their own, so they are
+		// reported too.
+		target.desugared = fullyQualifiedName(nameStrings(desugarTypedefs(qt, ctx).getUnqualifiedType(), ctx), ctx);
+		if (target.desugared == target.baseName) { // `std::string` itself
+			target.desugared = fullyQualifiedName(qt.getCanonicalType().getUnqualifiedType(), ctx);
+		}
 
 		clang::QualType step = qt.getUnqualifiedType();
 		while (step->isTypedefNameType()) {

@@ -12,6 +12,8 @@ processors:
   - sanity_check
 
 classes:
+  Typedefs: Typedefs
+  "Stack<std::string>": StringStack
   Containers: Containers
   Point: Point
   Points: Points

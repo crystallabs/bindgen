@@ -497,4 +497,120 @@ describe "clang tool classes feature" do
       classes: {Aligned: {byteSize: 16}},
     )
   end
+
+  it "exports how a method is overridden" do
+    clang_tool(
+      <<-CPP,
+        struct Foo {
+          virtual int changing() volatile;
+          virtual int both() const volatile & noexcept;
+        };
+        CPP
+      "-c Foo",
+      "classes.Foo.methods.0": {name: "changing", overrideSpecifiers: "volatile"},
+      "classes.Foo.methods.1": {name: "both", isConst: true, overrideSpecifiers: "volatile & noexcept"},
+    )
+  end
+
+  it "doesn't export the explicit object parameter of a method" do
+    clang_tool(
+      <<-CPP,
+        struct Foo {
+        #ifdef __cpp_explicit_this_parameter
+          int get(this const Foo &self, int a);
+          int taken(this Foo &&self);
+        #else
+          int get(int a) const;
+        #endif
+        };
+        CPP
+      "-c Foo",
+      flags: "-std=c++2b",
+      "classes.Foo.methods": [{name: "get", isConst: true, arguments: [{name: "a"}]}],
+    )
+  end
+
+  it "exports inherited constructors" do
+    clang_tool(
+      <<-CPP,
+        struct Base {
+          Base();
+          Base(int a, int b = 2);
+          Base(double a);
+        protected:
+          Base(const char *name);
+        };
+        struct Derived : Base { using Base::Base; Derived(double a); int extra = 1; };
+        struct Incomplete : Base { using Base::Base; int &ref; };
+        extern Derived user;
+        CPP
+      "-c Derived -c Incomplete",
+      "classes.Derived.methods": [
+        {type: "Constructor", access: "Protected", arguments: [{name: "name"}]},
+        {type: "Constructor", access: "Public", firstDefaultArgument: 1, arguments: [{name: "a", fullName: "int"}, {name: "b", value: 2}]},
+        {type: "Constructor", access: "Public", arguments: [{name: "a", fullName: "double"}]},
+        {type: "Constructor", access: "Public", arguments: [] of String},
+        {type: "CopyConstructor"},
+      ],
+      "classes.Incomplete.methods": [{type: "CopyConstructor"}],
+    )
+  end
+
+  it "looks through typedefs which can't be accessed" do
+    clang_tool(
+      <<-CPP,
+        class Foo {
+          typedef int Hidden;
+        public:
+          typedef int Shown;
+          Hidden hidden(Hidden *a);
+          Shown shown();
+          Hidden field;
+        };
+        CPP
+      "-c Foo",
+      "classes.Foo.methods.0": {name: "hidden", returnType: {fullName: "int"}, arguments: [{fullName: "int *"}]},
+      "classes.Foo.methods.1": {name: "shown", returnType: {fullName: "Foo::Shown"}},
+      "classes.Foo.fields": [{name: "field", fullName: "int"}],
+    )
+  end
+
+  it "names the strings of a class template instantiation" do
+    clang_tool(
+      <<-CPP,
+        #include "#{PARSER_HELPER}"
+        #include <string>
+        #include <vector>
+
+        template <typename T> struct Stack {
+          T top();
+          void push(const T &item);
+          std::vector<T> all();
+        };
+
+        template struct BindgenInstantiation<0, Stack<std::string> >;
+        CPP
+      "-c 'Stack<std::string>'",
+      "classes.Stack<std::string>.methods.0": {name: "top", returnType: {fullName: "std::string"}},
+      "classes.Stack<std::string>.methods.1": {name: "push", arguments: [{fullName: "const std::string &"}]},
+      "classes.Stack<std::string>.methods.2": {name: "all", returnType: {fullName: "std::vector<std::string>"}},
+    )
+  end
+
+  it "exports the friend operators of a class template" do
+    clang_tool(
+      <<-CPP,
+        #include "#{PARSER_HELPER}"
+
+        template <typename T> struct Box {
+          T value;
+          friend bool operator==(const Box &a, const Box &b) { return a.value == b.value; }
+        };
+
+        template struct BindgenInstantiation<0, Box<int> >;
+        CPP
+      "-c 'Box<int>'",
+      "classes.Box<int>.methods": [{name: "operator==", isConst: true}],
+    )
+  end
 end
