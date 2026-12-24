@@ -151,7 +151,10 @@ struct BindgenMallocAllocator {
   template <typename U> bool operator!=(const BindgenMallocAllocator<U> &) const noexcept { return false; }
 };
 
-extern "C" void *bindgen_crystal_object(void *object);
+/* Declared before its use in `BindgenTypeDiscovery`, which argument-dependent
+ * lookup only finds for a class with a base in the global namespace.
+ */
+extern "C" __attribute__((weak)) void *bindgen_crystal_object(void *object);
 
 /* Type discovery, see SPEC.md §2.3.7: finds the wrapped class of the object a
  * `Base` pointer points to, so that the wrapper is of the most derived class

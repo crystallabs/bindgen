@@ -16,6 +16,7 @@
 static std::optional<Template> handleTemplate(const clang::TemplateSpecializationType *tmpl, clang::ASTContext &ctx);
 static std::optional<Type> handleValueArgument(const clang::TemplateArgument &argument, clang::ASTContext &ctx);
 static bool tryReadStringConstructor(LiteralData &literal, const clang::CXXConstructExpr *expr);
+static Prototype functionPrototype(const clang::FunctionProtoType *proto, clang::ASTContext &ctx);
 
 // Names of the types registered through `TypeHelper::registerTypeName`, by
 // their canonical type.
@@ -524,17 +525,34 @@ void TypeHelper::qualTypeToType(Type &target, const clang::QualType &given, clan
 	// order, as the arguments of a template named like the function type, so
 	// bindgen can build a `Proc` from it.
 	if (const auto *function = qt->getAs<clang::FunctionProtoType>()) {
+		target.prototype = std::make_shared<Prototype>(functionPrototype(function, ctx));
+
 		Template t;
 		t.baseName = target.baseName;
 		t.fullName = target.baseName;
-		t.arguments.push_back(qualTypeToType(function->getReturnType(), ctx));
-		for (clang::QualType param : function->param_types()) {
-			t.arguments.push_back(qualTypeToType(param, ctx));
-		}
+		t.arguments.push_back(target.prototype->returnType);
+		t.arguments.insert(t.arguments.end(),
+			target.prototype->arguments.begin(), target.prototype->arguments.end());
 
 		target.isFunction = true;
 		target.templ = t;
 	}
+}
+
+// Describes the signature of the function type *proto*.  The parameter types
+// are adjusted already, like an array parameter to a pointer.
+static Prototype functionPrototype(const clang::FunctionProtoType *proto, clang::ASTContext &ctx) {
+	Prototype p;
+	p.returnType = TypeHelper::qualTypeToType(proto->getReturnType(), ctx);
+
+	for (const clang::QualType &param : proto->getParamTypes()) {
+		p.arguments.push_back(TypeHelper::qualTypeToType(param, ctx));
+	}
+
+	p.isVariadic = proto->isVariadic();
+	p.isDefaultCallingConvention =
+		proto->getCallConv() == ctx.getDefaultCallingConvention(proto->isVariadic(), false);
+	return p;
 }
 
 static std::optional<Template> handleTemplate(const clang::TemplateSpecializationType *tmpl, clang::ASTContext &ctx) {

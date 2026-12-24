@@ -41,13 +41,18 @@ module Bindgen
           build_container_module(containers, root)
         end
 
-        # The less nested first, across all containers: the type rules of a
-        # container are needed by the containers of it, of any kind.
-        instances = @config.containers.flat_map do |container|
+        # The less nested instantiations first, across all containers, so the
+        # rules of a nested container exist when the one of it is
+        # instantiated: the `std::vector<int>` of a
+        # `std::pair<int, std::vector<int>>`, and the pair of a list of them.
+        # Pairs first among those nested alike, then in configuration order.
+        pairs, others = @config.containers.partition(&.type.pair?)
+        instances = (pairs + others).flat_map do |container|
           container.instantiations.map { |instance| {container, instance} }
         end
 
-        instances.sort_by { |_, instance| instance.sum(&.count('<')) }.each do |container, instance|
+        instances.sort_by! { |(_, instance)| instance.sum(&.count('<')) }
+        instances.each do |(container, instance)|
           instantiate_container(container, instance, root)
         end
       end
@@ -80,22 +85,26 @@ module Bindgen
         macro_node.calls[Graph::Platform::Crystal] = call.build(macro_method, containers)
       end
 
-      # Instantiates the *instance* of the *container* (Of any type), placing the
-      # built class into *root*.
+      # Instantiates the *instance* of the *container* into *root*.
       private def instantiate_container(container, instance, root)
-        case container.type
-        when .associative?, .pair?
-          check_associative_instance! container, instance
-        else
-          check_sequential_instance! container, instance
-        end
+        Log.trace { "instantiate container #{container.class}<#{instance.join(", ")}>" }
 
         case container.type
-        when .sequential?  then add_sequential_container(container, instance, root)
-        when .associative? then add_associative_container(container, instance, root)
-        when .pair?        then add_pair_container(container, instance, root)
-        when .optional?    then add_optional_container(container, instance, root)
-        when .set?         then add_set_container(container, instance, root)
+        when .sequential?
+          check_sequential_instance! container, instance
+          add_sequential_container(container, instance, root)
+        when .associative?
+          check_associative_instance! container, instance
+          add_associative_container(container, instance, root)
+        when .pair?
+          check_associative_instance! container, instance
+          add_pair_container(container, instance, root)
+        when .optional?
+          check_sequential_instance! container, instance
+          add_optional_container(container, instance, root)
+        when .set?
+          check_sequential_instance! container, instance
+          add_set_container(container, instance, root)
         else
           raise "BUG: Missing case for #{container.type.inspect}"
         end

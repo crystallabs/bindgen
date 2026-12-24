@@ -2,7 +2,7 @@
 
 Notable changes to bindgen.  For releases up to 0.7.0 see the Git history.
 
-## 0.17.0 (2026-12-24)
+## Unreleased
 
 The clang tool's output format changed: rebuild it (`cmake . && make` in
 `clang/`).  `tool.sh` does so by itself.
@@ -16,9 +16,8 @@ Runtime:
   again.
 * Results by value, aggregates and Qt values are destroyed in the main thread
   too when the GC finalizes them in another one.
-* The type discovery allocates its tables off the GC heap, and reads the weak
-  reference to a Crystal object holding the GC's lock: a collection at the
-  wrong moment could deadlock, or give a collected object.
+* The type discovery allocates its tables off the GC heap: a collection at the
+  wrong moment could deadlock.
 * `#concat` of a sequential container with itself ends.
 * Finalizers don't run inside of `operator new`: a destructor could wait for a
   lock the constructor holds, or change a container which was being changed.
@@ -36,15 +35,10 @@ Runtime:
 
 Signals, slots and properties of Crystal classes:
 
-* A subclass without any of its own shares the meta-object of its parent, and
-  a parent never instantiated knows its C++ class: a signal was emitted as
-  another one, or crashed.
 * Wrapped enums are registered with `QMetaType`, so they can be used as types.
 * Generic classes can declare them, of types other than their own type
   arguments.
 * Connecting to a signal keeps the sender alive, like for a C++ class.
-* A property without `notify:` has no notify signal in Qt 6, where it had the
-  first method of the class.
 
 Classes and their methods:
 
@@ -84,8 +78,6 @@ generator:
 
 * An `alignas`, an inlined anonymous structure, or a member with a `packed`
   attribute is laid out like in C++, or refused.
-* An array of pointers to a type which isn't copied is an array, not a pointer.
-* Pointers to functions are copied as `Void*`.
 * Overrides can take a copied structure by reference or pointer.
 
 Parsing:
@@ -94,9 +86,7 @@ Parsing:
   `Node` of any scope.
 * The name of a class used as template argument, as in `Box<const Foo>`, isn't
   replaced by `const Foo` elsewhere.
-* An unnamed structure known by a typedef, `typedef struct { } Point`, is
-  wrapped, and a lambda in a class isn't taken for a structure.
-* `double` defaults and macros keep all their digits.
+* A lambda in a class isn't taken for a structure.
 * A `Path` constructed from a string doesn't have the string as its own default.
 * `signals :`, enums of a typedef'd type, macros defined several times, null
   pointer macros and documentation in other encodings than UTF-8 are
@@ -107,7 +97,6 @@ Parsing:
 * A missing header is an error; what the headers after it declare was missing.
 * Classes and enums which are declared only don't stop the clang tool, and such
   a class can be wrapped, like the handle of a C library.
-* A structure can be listed by the name of its typedef, like `z_stream`.
 * Functions and operators declared repeatedly are wrapped once, with the names
   and defaults of all declarations.  Friend operators of class templates are
   wrapped.
@@ -124,10 +113,9 @@ C functions, macros and containers:
 * A `class:` of functions may have the name of its structure.  One in a module
   can be used by other functions, and in `inherit_from:`.
 * Constants of types which can't be converted are left out instead of stopping
-  the generator, and those of `size_t` are converted.
+  the generator.
 * Enumerators and constants made from macros have valid and unique names, like
   `Digit3d` for `3D`.
-* Containers of other kinds can be nested, like a `std::vector` of `std::map`.
 * A pair whose values have no default constructor can be returned.
 
 Generated code, which didn't compile or stopped the generator:
@@ -156,15 +144,12 @@ Generated code, which didn't compile or stopped the generator:
   or vectors, are left out.
 * Members whose names are the same in Crystal, like `y` and `Y`, are told apart,
   and leading underscores of constants and types are removed.
-* An `output:` with a `%` writes complete C++ files.
-* The type discovery supports classes in a namespace.
 
 Configuration and tools:
 
 * The rules of a pointer to an aliased type include those of the type it names.
 * `ignore_methods` and the other method rules match signatures with function or
   array pointers.
-* `static const bool` of value `false` is a constant, like one of `true`.
 * The `match` condition the README documents is accepted, and the empty fallback
   `{NAME|}`.
 * `library:` finds the project root of an output in the root itself, and no
@@ -189,6 +174,19 @@ Configuration and tools:
   search for paths, which prefers the first of equal versions.
 * `qreal` is `Float64` on ARM too, and `ulong` has 32 bits on 32-bit systems.
 * `tool.sh` works after the installation was moved.
+* A `%` in the `output:` of the `crystal` generator is an error.  Nothing was
+  written, without a word.
+* `TEMPLATE.yml` and `CONFIGURATION.md` no longer claim that the `build:`
+  command of a generator isn't run.  It is, after the generator wrote its
+  output.
+* The specs pass on Crystal 1.15 and on macOS on ARM.
+
+### Added
+
+* `CONFIGURATION.md` describes the multi-file output of the C++ generator and
+  the files it writes.
+* CI runs the specs on Crystal 1.15, the oldest version supported, and the
+  integration specs with the C++ wrapper written as a file per class.
 
 ### Changed
 
@@ -202,6 +200,91 @@ Configuration and tools:
   `block_overloads` processor tells them apart, unless their blocks take the
   same arguments: `ignore_methods:` one of them then.
 * Emitting a signal declared in Crystal allocates only for strings.
+
+## 0.17.1 (2026-11-11)
+
+### Fixed
+
+* Containers are instantiated with the less nested ones first across all
+  containers, not only among those of the same template.  A
+  `std::pair<int, std::vector<int>>`, or a `std::vector` of a map configured
+  after it, was instantiated before the container it holds, which failed.
+* The multi-file output of the C++ generator, an `output:` with a `%`, builds.
+  The type aliases, structures and constants are written to a
+  `bindgen_declarations` file, which the file of each class includes; they
+  were lost, or ended up in the file of an unrelated class.  Every file
+  includes the parsed headers.  A file is named by the path of its class, so
+  nested classes of the same name, like the `Entries` of two maps, no longer
+  overwrite each other.  Functions outside of a class go to a
+  `bindgen_functions` file.
+* The weak reference to the Crystal object of a C++ object is read holding
+  the GC's allocator lock.  A collection in another thread could free the
+  Crystal object between the read and its use.
+
+### Changed
+
+* `shard.yml` and the README ask for Crystal 1.15 or newer, the oldest
+  version which compiles bindgen.  They claimed 1.8.
+
+## 0.17.0 (2026-11-11)
+
+### Added
+
+* Function pointer members of copied structures become `Proc`s, which Crystal
+  can call and set.  Variadic ones, those of another calling convention than
+  the target's, and C arrays of them become `Void` pointers.  The clang tool's
+  output format changed, rebuild it.
+* A class can be configured by the name of a typedef, like
+  `typedef struct { ... } T;`.  Types naming it otherwise refer to the typedef
+  name.
+
+### Fixed
+
+* Property methods and aggregate constructors are no longer generated for
+  function pointer members, which methods can't pass.  Generating the wrapper
+  failed.
+* A C array of pointers to converted types in a copied structure, like
+  `std::string *names[2]`, keeps its extents as `Void*[2]`.  It became a
+  single `Void**`.
+* The clang tool writes floating-point values with 17 significant digits
+  instead of 6, and `null` for an infinite or NaN one, which made its output
+  invalid JSON.
+* A deduced `auto &`, `auto *` or `const auto &` keeps its reference, pointer
+  and `const`.  It was reported as the deduced type by value.
+* The clang tool no longer frees the string of a default argument twice when
+  an argument list is changed, like for a `member_functions:` function with a
+  string default.
+* `functions:` no longer matches out-of-line definitions of member functions,
+  function templates and deduction guides.
+* `bindgen_helper.hpp` compiles for a wrapped polymorphic class whose bases
+  are all in a namespace: `bindgen_crystal_object` was declared after its use
+  and only found for classes with a base in the global namespace.
+* A renamed pure virtual method keeps its Crystal name in the `Impl` class and
+  the subclasses, and a `member_functions:` function inherited from a second
+  base class is still called as a free function.
+* A `static const` member of type `size_t` or `ssize_t` becomes a constant;
+  generating the wrapper failed.  So does a `static const bool` which is
+  `false`, which became a getter.
+* A pointer argument defaulting to a constant other than `nullptr`, like
+  `&Foo::instance`, has no default in Crystal.  It defaulted to `nil`.
+* `keep_alive:` rules selecting all arguments of a method skip those passed by
+  `const` reference, which C++ copies: wrappers like the `QPixmap` of a `QIcon`
+  constructor were kept forever.  A rule listing argument indices still
+  selects them.
+* `qt_meta_object`: a Crystal subclass without signals, slots or properties
+  shares the meta-object of its Crystal parent instead of building a second
+  one, which emitted the wrong signals.  The topmost Crystal class of a chain
+  gets the meta-object of the C++ class also when only a subclass is
+  instantiated.  On Qt 6 a property without `notify:` no longer names the
+  class's first signal as its notifier.
+
+### Changed
+
+* The clang tool looks up the typedefs naming configured classes in one
+  traversal of the AST instead of one per class, and converts a function type
+  once instead of twice.
+* Looking up the rules of a plain `T *` no longer copies them.
+* `Bindgen::VERSION` is the version of the shard again; it was left at 0.13.0.
 
 ## 0.16.2 (2026-10-25)
 

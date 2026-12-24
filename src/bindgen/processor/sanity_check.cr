@@ -311,11 +311,19 @@ module Bindgen
         argument.is_a?(Call::ProcArgument) && argument.block?
       end
 
+      # The results *expr* is made of: the out values and the result of a method,
+      # or the signature of a function pointer.  Returns `nil` for others.
+      private def result_parts(expr) : Array(Call::Result)?
+        case expr
+        when Call::TupleResult           then ([expr.inner] + expr.values).compact
+        when Call::FunctionPointerResult then expr.signature
+        end
+      end
+
       # Checks if the *expr* type can be reached from *base*.
       private def type_reachable?(expr, base)
-        if expr.is_a?(Call::TupleResult) # The out values and the result
-          inner = expr.inner
-          (inner.nil? || type_reachable?(inner, base)) && expr.values.all? { |value| type_reachable?(value, base) }
+        if parts = result_parts(expr)
+          parts.all? { |part| type_reachable?(part, base) }
         elsif expr.type.builtin? # Built-ins are always reachable
           true
         elsif @db.try_or(expr.type, false, &.builtin?)

@@ -50,6 +50,7 @@ describe "copied structure functionality" do
           subject = Test::Binding::StringPointer.new
           subject.name.should be_a(Pointer(Void))
           subject.point.should be_a(Pointer(Test::Binding::Point))
+          subject.names.should be_a(StaticArray(Pointer(Void), 2))
         end
 
         it "supports unions" do
@@ -120,8 +121,8 @@ describe "copied structure functionality" do
           subject = Test::Funcs.pointer_functions
           subject.after.should eq(8)
           subject.table[0].null?.should be_true
-          subject.table[1].should eq(subject.callback)
-          Proc(Int32, Int32).new(subject.callback, Pointer(Void).null).call(21).should eq(42)
+          subject.table[1].should eq(subject.callback.pointer)
+          subject.callback.call(21).should eq(42)
         end
       end
 

@@ -24,12 +24,9 @@ module Bindgen
       # Name of the current output section
       @current_section : String?
 
-      # Name of the section taking what's written before the first
-      # `#begin_section`, if the output is split among multiple files.
-      @default_section = "main"
-
-      # Paths of the files written so far.
-      @written_files = Set(String).new
+      # The files written so far in a multi-file setup.  A section entered
+      # again is appended to its file.
+      @written_paths = Set(String).new
 
       def initialize(@user_config : Configuration, @config : Configuration::Generator, @db : TypeDatabase)
         @io = IO::Memory.new # Dummy IO
@@ -44,14 +41,13 @@ module Bindgen
       # override `@depth`.
       def write_all(node : Graph::Container, io : IO? = nil, depth : Int32 = 0)
         single_file_config = false
-        @default_section = node.name
 
         if io # Inherit existing IO?
           @io.close
           @io = io
           @depth = depth
           single_file_config = true
-        elsif !split_output? # Single-file configuration
+        elsif !multi_file? # Single-file configuration
           open_output Util.template(@config.output, replacement: nil)
           single_file_config = true
         end
@@ -77,29 +73,28 @@ module Bindgen
       # `#begin_section` before writing any data.
       abstract def write(node : Graph::Container)
 
-      # Called by `#begin_section` to enter *section*.  Override if the target
-      # language requires special treatment.  If the user configured a
-      # single-file output, *section* will be the empty string (`""`).  In this
-      # case, the method will only be called once during the life-time of the
-      # output.
+      # Called by `#begin_section` to enter *section* for the first time, at the
+      # start of its file.  Override if the target language requires special
+      # treatment.  If the user configured a single-file output, *section* will
+      # be the empty string (`""`).  In this case, the method will only be
+      # called once during the life-time of the output.
       protected def enter_section(section)
         nil # Does nothing by default.
       end
 
-      # Called by `#begin_section` to leave *section*.  Override if the target
-      # language requires special treatment.  If the user configured a
-      # single-file output, *section* will be the empty string (`""`).  In this
-      # case, the method will only be called once during the life-time of the
-      # output.
+      # Called by `#begin_section` to leave *section*, which may be entered
+      # again later.  Override if the target language requires special
+      # treatment.  If the user configured a single-file output, *section* will
+      # be the empty string (`""`).  In this case, the method will only be
+      # called once during the life-time of the output.
       protected def leave_section(section)
         nil # Does nothing by default.
       end
 
       # Leaves the current section, and enters section *name*.  The output file
-      # is changed if configured.  Sections of the same name, like of `A::Foo`
-      # and `B::Foo`, share a file.
+      # is changed if configured.
       protected def begin_section(name : String)
-        return unless split_output?
+        return unless multi_file?
         return if @current_section == name
 
         # Leave current section
@@ -109,20 +104,25 @@ module Bindgen
 
         # And open the next output with a file-system-safe name.
         @current_section = name
-        partial_name = name.underscore.gsub(/[^a-z0-9_]/i, "_")
-        full_path = Util.template(@config.output, partial_name)
+        full_path = section_path(name)
 
-        if @written_files.add?(full_path)
+        if @written_paths.add?(full_path)
           open_output full_path
           enter_section name
-        else
+        else # Continue a section left earlier
           @io.close
           @io = File.open(full_path, "a")
         end
       end
 
-      # Did the user configure a multi-file setup?
-      protected def split_output? : Bool
+      # The path of the output file of section *name* in a multi-file setup.
+      protected def section_path(name : String) : String
+        partial_name = name.underscore.gsub(/[^a-z0-9_]/i, "_")
+        Util.template(@config.output, partial_name)
+      end
+
+      # Did the user configure a multi-file setup, a file per section?
+      protected def multi_file? : Bool
         @config.output.includes?('%')
       end
 
@@ -149,8 +149,6 @@ module Bindgen
       # Prints *text* into the current output, adhering to the current indention
       # depth.  Multi-line text is supported, too.
       def puts(text : String)
-        begin_section(@default_section) if @current_section.nil?
-
         indention = INDENTION * @depth
         @io.puts(indention + text.gsub("\n", "\n#{indention}"))
       end

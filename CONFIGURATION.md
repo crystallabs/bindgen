@@ -22,6 +22,7 @@ What each processor does is described under [Processors](README.md#processors).
    * [builtin_out_arguments](#builtin_out_arguments)
    * [processors](#processors)
    * [generators](#generators)
+      * [A C++ file per class](#a-c-file-per-class)
    * [find_paths](#find_paths)
       * [Searching](#searching)
       * [Checks](#checks)
@@ -220,9 +221,9 @@ keys:
 
 | Key | Description |
 |-----|-------------|
-| `output` | **Mandatory.**  The output file, relative to the directory bindgen is run in.  Templated, with environment variables only.  For `cpp`, a `%` in it writes one file per class, `%` being the class name. |
+| `output` | **Mandatory.**  The output file, relative to the directory bindgen is run in.  Templated, with environment variables only.  For `cpp`, a `%` in it writes a file per class, see [below](#a-c-file-per-class). |
 | `preamble` | Text written at the start of each output file.  The C++ one has to include `bindgen_helper.hpp`.  Templated, with environment variables only. |
-| `build` | A command to build the output, like `make`, run in the output's directory after writing it.  bindgen fails if it does.  Templated, with environment variables only.  Optional. |
+| `build` | A command to build the output, like `make`, run by the shell in the output's directory once the generator wrote it.  Templated, with environment variables only.  If it fails, so does bindgen.  Optional. |
 
 ```yaml
 generators:
@@ -233,6 +234,43 @@ generators:
   crystal:
     output: src/my_lib/binding.cr
 ```
+
+### A C++ file per class
+
+The C++ wrapper of a large library takes long to compile as a single file.
+With a `%` in the `output` of the `cpp` generator, a file is written per
+class instead, which can be compiled in parallel:
+
+```yaml
+generators:
+  cpp:
+    output: ext/my_bindings_%.cpp
+```
+
+The `%` is replaced by the C++ name of the class in snake case, anything but
+letters, digits and `_` turned into `_`:
+
+| File | Content |
+|------|---------|
+| `ext/my_bindings_my_class.cpp` | The wrapper functions of `MyClass`. |
+| `ext/my_bindings_outer__inner.cpp` | Those of the nested class `Outer::Inner`. |
+| `ext/my_bindings_container_std__vector_int_.cpp` | Those of the container `std::vector<int>`. |
+| `ext/my_bindings_bindgen_functions.cpp` | The wrappers of functions outside of a class. |
+| `ext/my_bindings_bindgen_declarations.cpp` | The type aliases, structures and constants the others share.  It includes the parsed headers, and every other file includes it. |
+
+Compile each of them, and link all the objects; a `build` command is run
+once, after all files are written.  The declarations file has
+no functions of its own; compiling it is harmless, but not needed.  The set
+of files changes with the classes wrapped, so let the build find them
+(`ext/my_bindings_*.cpp`) instead of listing them, and remove the old ones
+before generating anew: bindgen doesn't delete the file of a class which is
+gone.
+
+As every file includes the parsed headers, they have to be safe to include
+in more than one translation unit, as headers usually are.
+
+The `crystal` generator writes a single file, and rejects a `%` in its
+`output`.
 
 ## `find_paths`
 
@@ -390,8 +428,9 @@ libraries (`typedef struct sqlite3 sqlite3;`), gets a wrapper without methods,
 holding the pointer.
 
 A structure can be listed by the name of a typedef, as C libraries often do:
-`z_stream` for `typedef struct z_stream_s { … } z_stream;`.  If it's listed by
-both names, the one of the structure is used.
+`z_stream` for `typedef struct z_stream_s { … } z_stream;`, or `EFI_GUID` for
+`typedef struct { … } EFI_GUID;`.  Types referring to it by another name, like
+`struct z_stream_s`, refer to `z_stream` then, unless that name is listed too.
 
 A typedef naming an instantiation is configured by the typedef's name, which
 the wrapped methods then show.  An instantiation of a member class template
@@ -921,6 +960,10 @@ are kept.  Defaults to keeping nothing.
 * A mapping: Each key is a regular expression, and its value a list of the
   indices of the arguments to keep, `true` for all of them, or `false` for
   none.
+
+A rule keeping all arguments skips those passed by `const` reference, which
+C++ copies, like the `QPixmap` of `QIcon(const QPixmap &)`.  List the index
+of such an argument to keep it.
 
 The expressions are matched against the C++ method name, the name of the data
 member for its setter, and an empty string for constructors.  Copy

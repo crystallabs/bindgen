@@ -332,14 +332,18 @@ std::vector<std::pair<size_t, const clang::CXXRecordDecl *>> BindgenASTConsumer:
 		if (!record) continue;
 
 		// And so is a structure listed by a typedef, like `typedef struct { } Point`
-		// or `typedef struct point_s { } point_t`, unless it's also listed by name.
+		// or `typedef struct point_s { } point_t`.  If it's also listed by name,
+		// both are exported, and the types referring to it keep that name.
 		bool instantiation = llvm::isa<clang::ClassTemplateSpecializationDecl>(record) ||
 			RecordMatchHandler::isInstantiation(ClassList[index]);
 		if (!instantiation && record->getIdentifier()) {
 			std::string name = anchored(record->getQualifiedNameAsString());
 			bool byName = name == anchored(ClassList[index]);
-			if (!byName && llvm::any_of(ClassList, [&](const std::string &other) { return anchored(other) == name; }))
+			if (!byName && llvm::any_of(ClassList, [&](const std::string &other) { return anchored(other) == name; })) {
+				if (record->getDefinition() && !record->isInvalidDecl())
+					result.push_back(std::make_pair(index, record->getDefinition()));
 				continue;
+			}
 
 			if (!record->getDefinition()) {
 				if (!byName) TypeHelper::registerTypeName(TypeHelper::recordType(record), ClassList[index]);

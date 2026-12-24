@@ -75,6 +75,7 @@ module Bindgen
       # 7. The class has no user-declared constructors.
       # 8. The class is not a C++ union.
       # 9. All fields can be copied, as they're initialized from the arguments.
+      # 10. None of the fields are function pointers methods can't pass.
       #
       # These are the rules of an aggregate common to C++11 through C++20, so
       # that the constructor compiles no matter which standard the wrapper is
@@ -85,10 +86,11 @@ module Bindgen
 
         allowed = !fields.empty? # 1.
         allowed &&= fields.all? do |field|
-          field.public? &&                                              # 2.
-            !field.has_default? &&                                      # 3.
-            !@db[field]?.try(&.anonymous?) &&                           # 4.
-            class_of_value(field).try(&.has_copy_constructor?) != false # 9.
+          field.public? &&                                                 # 2.
+            !field.has_default? &&                                         # 3.
+            !@db[field]?.try(&.anonymous?) &&                              # 4.
+            class_of_value(field).try(&.has_copy_constructor?) != false && # 9.
+            !unconfigured_function_pointer?(field)                         # 10.
         end
 
         allowed &&= !klass.has_virtual_methods? # 5.
