@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.12 FATAL_ERROR)
 project(parser-clang)
 
+# Without a build type, CMake doesn't optimize.
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
 include(crystal.cmake)
 
 ######################
