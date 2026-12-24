@@ -1,7 +1,7 @@
 require "../../spec_helper"
 
-private def runner(includes = "[]", enums = [] of String, macros = [] of String)
-  config = Bindgen::Parser::Configuration.from_yaml("{ files: [ foo.hpp ], includes: #{includes} }")
+private def runner(includes = "[]", enums = [] of String, macros = [] of String, binary = "parser")
+  config = Bindgen::Parser::Configuration.from_yaml("{ files: [ foo.hpp ], includes: #{includes}, binary: #{binary} }")
 
   Bindgen::Parser::Runner.new(
     classes: ["Foo<int>"],
@@ -30,6 +30,14 @@ describe Bindgen::Parser::Runner do
       arguments[0..4].should eq(["/tmp/input", "-c", "Foo<int>", "-e", "Foo<int>::Kind"])
       arguments[5..8].should eq(["-m", "^FOO_(\\w+)$|BAR", "-f", ""])
       arguments.last.should eq("-I/my project/include")
+    end
+  end
+
+  describe "#run" do
+    it "deletes the temporary input file" do
+      input = runner(binary: "/bin/echo").run.split(' ').first
+      File.basename(input).should contain("bindgen")
+      File.exists?(input).should be_false
     end
   end
 end

@@ -60,7 +60,9 @@ module Bindgen
         Document.parse(run)
       end
 
-      # Generates a dummy C++ header file, which `#include`s all given files
+      # Generates a dummy C++ header file, which `#include`s all given files,
+      # and deletes it after the block.  It's kept if `VERBOSE` is set, for the
+      # printed command to work.
       private def generate_source_file(&)
         file = File.tempfile("bindgen")
 
@@ -84,6 +86,7 @@ module Bindgen
           yield file.path
         ensure
           file.close
+          file.delete unless ENV["VERBOSE"]?
         end
       end
 
