@@ -328,6 +328,7 @@ struct Arrow {
 // A parameter named like a Crystal keyword is renamed.
 struct Params {
   static int keep(int self, int nil) { return self + nil; }
+  static int alike(int x, int X, int fooBar, int foo_bar) { return x * 1000 + X * 100 + fooBar * 10 + foo_bar; }
   static int more(int with, int annotation, int select) { return with + annotation + select; }
 };
 

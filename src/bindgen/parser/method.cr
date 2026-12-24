@@ -160,6 +160,21 @@ module Bindgen
       )
       end
 
+      # Tells arguments apart whose names are the same in Crystal, like `x` and
+      # `X`, by appending underscores to the later ones.
+      def after_initialize
+        return if @arguments.size < 2
+
+        names = Set(String).new(@arguments.size)
+        @arguments.each do |argument|
+          next if argument.name.empty?
+
+          until names.add?(argument.name.underscore)
+            argument.name += "_"
+          end
+        end
+      end
+
       # Utility method to easily build a `Method` using a more Crystal-style
       # syntax.
       def self.build(

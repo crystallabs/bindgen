@@ -59,6 +59,11 @@ describe "a basic C++ wrapper" do
           Test::Params.more(1, 2, 3).should eq(6)
         end
 
+        it "tells arguments apart whose names are the same in Crystal" do
+          Test::Params.alike(1, 2, 3, 4).should eq(1234)
+          Test::Params.alike(x: 1, x_: 2, foo_bar: 3, foo_bar_: 4).should eq(1234)
+        end
+
         it "wraps a friend operator taking the class by value" do
           (Test::ValueOps.new(3) == Test::ValueOps.new(3)).should be_true
           (Test::ValueOps.new(3) == Test::ValueOps.new(4)).should be_false

@@ -16,7 +16,7 @@ module Bindgen
       getter? variadic : Bool
 
       # Name of this argument.
-      getter name : String
+      property name : String
 
       # Default value for this argument, if an initializer literal is found.
       @[JSON::Field(converter: Bindgen::Parser::ValueConverter)]
