@@ -397,4 +397,14 @@ describe "clang tool classes feature" do
       "classes.Doc.doc": "Caf\uFFFD.",
     )
   end
+
+  it "exports the size of an aligned structure" do
+    clang_tool(
+      <<-CPP,
+        struct alignas(16) Aligned { int x; };
+        CPP
+      "-c Aligned",
+      classes: {Aligned: {byteSize: 16}},
+    )
+  end
 end

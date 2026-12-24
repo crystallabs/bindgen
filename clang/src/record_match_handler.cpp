@@ -209,9 +209,7 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 
 	clang::QualType recordType = TypeHelper::recordType(record);
 	clang::TypeInfo typeInfo = record->getASTContext().getTypeInfo(recordType);
-	uint64_t bitSize = typeInfo.Width;
-	if (typeInfo.isAlignRequired()) bitSize += typeInfo.Align;
-	klass.byteSize = bitSize / 8;
+	klass.byteSize = typeInfo.Width / 8;
 	if (!record->isDependentType() && !record->isInvalidDecl())
 		klass.packAlignment = packAlignment(record);
 
