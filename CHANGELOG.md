@@ -2,6 +2,150 @@
 
 Notable changes to bindgen.  For releases up to 0.7.0 see the Git history.
 
+## Unreleased
+
+The clang tool's output format changed: rebuild it (`cmake . && make` in
+`clang/`).  `tool.sh` does so by itself.
+
+### Fixed
+
+Runtime:
+
+* An object C++ deletes whose class has no virtual destructor is left to the
+  GC like others, and its finalizer skipped, which crashed or destroyed it
+  again.
+* Results by value, aggregates and Qt values are destroyed in the main thread
+  too when the GC finalizes them in another one.
+* The type discovery allocates its tables off the GC heap, and reads the weak
+  reference to a Crystal object holding the GC's lock: a collection at the
+  wrong moment could deadlock, or give a collected object.
+* `#concat` of a sequential container with itself ends.
+
+Signals, slots and properties of Crystal classes:
+
+* A subclass without any of its own shares the meta-object of its parent, and
+  a parent never instantiated knows its C++ class: a signal was emitted as
+  another one, or crashed.
+* Wrapped enums are registered with `QMetaType`, so they can be used as types.
+* Generic classes can declare them.
+* Connecting to a signal keeps the sender alive, like for a C++ class.
+* A property without `notify:` has no notify signal in Qt 6, where it had the
+  first method of the class.
+
+Classes and their methods:
+
+* A subclass can override the methods of the further bases of its ancestors
+  too, like `QGraphicsItem::advance` in a `QGraphicsWidget`: C++ never called
+  the override.
+* A type is told from a nested one of the same name: in Qt, the `Event` of
+  `Qt::Action#event` was the enum `Action::Event`, so an override wasn't
+  called, and `Qt::Wizard#set_pixmap` took no `Pixmap`.
+* A method having a private `const` overload can be overridden.
+* Inherited methods are called through the base class they come from, as another
+  overload may hide them or make them ambiguous, and keep their `rename:` and
+  documentation.  `rename:` also applies to the overrides of a method.
+* Overrides repeat `noexcept` and `&`.
+* No C++ subclass is written for a class which would stay abstract, because of
+  a private pure method or one of a class that isn't wrapped; it is wrapped
+  without overrides, with a warning.
+* Nested classes get their constructors.
+* Classes of the same local name, like `Tree::Item` and `List::Item`, have
+  conversion functions of their own.
+* A class whose base has no wrapper doesn't inherit from it in Crystal, and a
+  class deriving from a template instance compiles.
+
+Copied structures, whose layout differed from the one of C++ or stopped the
+generator:
+
+* An `alignas`, an inlined anonymous structure, or a member with a `packed`
+  attribute is laid out like in C++, or refused.
+* An array of pointers to a type which isn't copied is an array, not a pointer.
+* Pointers to functions are copied as `Void*`.
+* Overrides can take a copied structure by reference or pointer.
+
+Parsing:
+
+* Classes and enums are looked up from the global scope: `Node` was the last
+  `Node` of any scope.
+* The name of a class used as template argument, as in `Box<const Foo>`, isn't
+  replaced by `const Foo` elsewhere.
+* An unnamed structure known by a typedef, `typedef struct { } Point`, is
+  wrapped, and a lambda in a class isn't taken for a structure.
+* `double` defaults and macros keep all their digits.
+* A `Path` constructed from a string doesn't have the string as its own default.
+* `signals :`, enums of a typedef'd type, macros defined several times, null
+  pointer macros and documentation in other encodings than UTF-8 are
+  supported.
+* Templates, deleted and rvalue-only functions are skipped, and a class with a
+  deleted destructor isn't destroyed.
+* The size of an aligned structure is right.
+
+C functions, macros and containers:
+
+* `static` and `inline` functions in `extern "C"` are called through the C++
+  wrapper; there is no symbol to bind them to.
+* A `class:` of functions may have the name of its structure.  One in a module
+  can be used by other functions, and in `inherit_from:`.
+* Constants of types which can't be converted are left out instead of stopping
+  the generator, and those of `size_t` are converted.
+* Enumerators and constants made from macros have valid and unique names, like
+  `Digit3d` for `3D`.
+* Containers of other kinds can be nested, like a `std::vector` of `std::map`.
+* A pair whose values have no default constructor can be returned.
+
+Generated code, which didn't compile or stopped the generator:
+
+* Defaults of `long`, `size_t` and `char *` arguments are written; a missing
+  one before another default broke the wrapper.
+* Methods and arguments Crystal reserves or can't name (`is_nil()`, `as()`,
+  `get_2d()`, `with`, `offsetof`, ...) are renamed, and so are arguments and
+  enumerators whose names are the same in Crystal, like `x` and `X`.
+* Enums of an unsigned 64-bit type or `bool` are supported.
+* `char8_t`, `char16_t`, `char32_t` and `wchar_t` are wrapped; methods using
+  `long double`, `__int128` or `decltype(nullptr)` are dropped.
+* `operator<=>` is wrapped, unless it returns an ordering of the standard
+  library, and conversion operators to classes and containers.
+* References to pointers and `T *const *` are supported.
+* No setter is written for a constant pointer, or for a member whose class has
+  no `operator=`.  The getter of a member that can't be copied refers to it.
+* Classes with virtual methods may have a name or namespace in lower case.
+* The cookbooks for C copy a structure returned by value.
+* Members of template instantiations, like `Outer<int>::Inner`, are told from
+  the instantiation.
+
+Configuration and tools:
+
+* The rules of a pointer to an aliased type include those of the type it names.
+* `ignore_methods` and the other method rules match signatures with function or
+  array pointers.
+* `static const bool` of value `false` is a constant, like one of `true`.
+* The `match` condition the README documents is accepted, and the empty fallback
+  `{NAME|}`.
+* `library:` finds the project root of an output in the root itself, and no
+  Crystal generator needs to be configured.
+* Paths with spaces and enum names like `Foo<int>::Kind` are quoted for the
+  shell, and the clang tool's temporary input file is deleted.
+* `armhf` is told from `arm`.
+* `find_paths` compares versions by number, so 10.0 is higher than 9.0, and
+  doesn't set the version variable to a blank.
+* `tool.sh` builds the clang tool again when its sources are newer, and takes a
+  relative `--chdir` from the directory it's called in.
+* The clang tool builds with LLVM 21, with clang in a directory whose name has
+  a space, and keeps the compiler flags after an unknown warning flag.
+
+### Changed
+
+* Generating a large binding is faster: that of Qt 6 takes about a third of the
+  CPU time, as the clang tool parses it in 3 instead of 22 seconds.
+* The clang tool is built optimized unless `CMAKE_BUILD_TYPE` says otherwise.
+* A `char *` argument defaulting to a null pointer accepts and defaults to
+  `nil`.
+* Methods told apart by the type of their block only are reported as an
+  "Ambiguous call", where the last one silently replaced the others.  The
+  `block_overloads` processor tells them apart, unless their blocks take the
+  same arguments: `ignore_methods:` one of them then.
+* Emitting a signal declared in Crystal allocates only for strings.
+
 ## 0.16.2 (2026-10-25)
 
 ### Changed
