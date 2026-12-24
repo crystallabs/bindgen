@@ -15,6 +15,8 @@ module Bindgen
           inner = result.pointer - type.extents.size - outer
           array = full(result.type_name, type.const?, inner, false, type.extents)
           "bindgen_type<#{array}> #{"*" * outer}#{"&" if result.reference}"
+        elsif type.inner_qualified? && passed_as_is?(result)
+          type.full_name
         else
           full(result.type_name, type.const?, result.pointer, result.reference, type.extents)
         end
@@ -40,6 +42,13 @@ module Bindgen
           b << ' ' if stars || ref || subscripts
           b << stars << subscripts << ref
         end
+      end
+
+      # Is *result* of the type it originated in, or does a conversion change it?
+      private def passed_as_is?(result) : Bool
+        type = result.type
+        result.type_name == type.base_name && result.reference == type.reference? &&
+          result.pointer + (result.reference ? 1 : 0) == type.pointer
       end
 
       # Formats a pointer or reference to a C array, like `int *(*)[4]`.

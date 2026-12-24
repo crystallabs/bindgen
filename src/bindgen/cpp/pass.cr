@@ -240,6 +240,9 @@ module Bindgen
         type = type.pointee_array if type.reference_to_c_array?
         return through(type) if type.pointer_to_c_array?
 
+        # A reference to a pointer, like `T *&`, is read like the pointer.
+        type = type.referenced_pointer if type.reference_to_pointer?
+
         is_copied = type_copied?(type)
         is_ref = type.reference?
         ptr = type_pointer_depth(type)

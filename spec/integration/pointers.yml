@@ -1,0 +1,6 @@
+<<: spec_base.yml
+
+# Uses the default processor pipeline.
+
+classes:
+  Node: Node

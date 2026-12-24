@@ -471,4 +471,15 @@ describe Bindgen::Parser::Type do
       end
     end
   end
+
+  describe "#referenced_pointer" do
+    it "drops the reference" do
+      {"Foo *&" => "Foo *", "const Foo **&" => "const Foo **"}.each do |reference, pointer|
+        type = parse(reference)
+        type.reference_to_pointer?.should be_true
+        type.referenced_pointer.should eq(parse(pointer))
+      end
+      parse("Foo &").reference_to_pointer?.should be_false
+    end
+  end
 end

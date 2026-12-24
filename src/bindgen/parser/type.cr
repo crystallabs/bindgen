@@ -313,6 +313,36 @@ module Bindgen
         )
       end
 
+      # Is this a reference to a pointer, like `T *&` or `T *const &`?
+      def reference_to_pointer? : Bool
+        (@reference || @move) && @pointer > 1 && @extents.empty?
+      end
+
+      # The pointer this `#reference_to_pointer?` refers to: `T *` for `T *&`.
+      def referenced_pointer : Type
+        Type.new(
+          kind: @kind,
+          const: @const,
+          reference: false,
+          move: false,
+          builtin: @builtin,
+          void: @void,
+          pointer: @pointer - 1,
+          base_name: @base_name,
+          full_name: @full_name.rchop("&&").rchop('&').rstrip.rchop("const").rstrip,
+          template: @template,
+          nilable: @nilable,
+          desugared: @desugared,
+          typedefs: @typedefs,
+        )
+      end
+
+      # Is this a pointer having qualifiers other than the `const` of the type
+      # it points to in the end, like `T *const *` or `volatile T *`?
+      def inner_qualified? : Bool
+        @pointer > 0 && @extents.empty? && @full_name.matches?(/\bvolatile\b|\*\s*const\s*[*&]/)
+      end
+
       # If the type is a pointer and not a reference, returns a copy of this
       # type that is nilable, otherwise returns `nil`.
       def make_pointer_nilable : Type?
