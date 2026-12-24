@@ -170,6 +170,7 @@ module Bindgen
         @builtin = false, @origin = nil, @crystal_name = nil, @binding_name = nil,
         @doc = nil, @deprecated = false, @free_function = false, @override_specifiers = "",
       )
+        rename_equal_arguments
       end
 
       def after_initialize

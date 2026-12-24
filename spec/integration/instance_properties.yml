@@ -11,6 +11,7 @@ processors:
 
 classes:
   Point: Point
+  SameNames: SameNames
   Anonymous: Anonymous
   Wrapped: Wrapped
   RenameMe: Renamed

@@ -27,6 +27,7 @@ module Bindgen
         var_config = @db.try_or(klass.origin.name, nil, &.instance_variables) ||
                      @db.try_or(klass.name, VarConfig.new, &.instance_variables)
         taken = method_signatures(klass)
+        names = Set(String).new
 
         each_direct_field(klass) do |field, nested_access|
           # Ignore all reference fields for now.
@@ -44,6 +45,12 @@ module Bindgen
           method_name = Parser::Method.safe_crystal_name(method_name.underscore)
           field_type = config.nilable ? (field.make_pointer_nilable || field) : field
           static = field.static?
+          constant = constant_value(field)
+
+          # Members like `y` and `Y` have the same name in Crystal.
+          until !constant.nil? || names.add?(method_name)
+            method_name += "_"
+          end
 
           if @db[field]?.try(&.anonymous?)
             # Only non-const instance members by value are supported.
@@ -52,8 +59,8 @@ module Bindgen
             next unless field_klass = add_anonymous_typedef(klass, field)
             add_getter(klass, access, field_klass.as_type, field, static, method_name, AddressGetterBody.new)
             add_setter(klass, access, field_type, field, static, method_name)
-          elsif static && field.const? && field.has_default? && !(init = field.value).nil? && Crystal::Type.new(@db).convertible?(field)
-            add_static_constant(klass, field, init)
+          elsif !constant.nil?
+            add_static_constant(klass, field, constant)
           else
             # Methods win over property methods with the same Crystal name.
             add_value_getter(klass, access, field_type, field, static, method_name) unless taken.includes?({method_name, 0})
@@ -64,6 +71,13 @@ module Bindgen
         end
 
         super
+      end
+
+      # The initializer of the static *field* to be wrapped as constant, if any.
+      private def constant_value(field)
+        return unless field.static? && field.const? && field.has_default?
+
+        field.value if Crystal::Type.new(@db).convertible?(field)
       end
 
       # Can the *field* be written to in C++?

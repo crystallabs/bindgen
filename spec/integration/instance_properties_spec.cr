@@ -32,6 +32,14 @@ describe "C++ instance properties" do
           {% end %}
         end
 
+        it "tells members apart whose names are the same in Crystal" do
+          same = Test::SameNames.new
+          {same.y, same.y_, same.y__}.should eq({1, 2, 3})
+
+          same.y_ = 20
+          {same.y, same.y_, same.y__}.should eq({1, 20, 3})
+        end
+
         it "is generated for protected members" do
           props = MyProps.new(5, 8)
           props.x_prot.should eq(105)

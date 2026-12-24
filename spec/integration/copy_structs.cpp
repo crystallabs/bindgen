@@ -11,6 +11,13 @@ struct Point {
   static const int DIMENSIONS = 2;
 };
 
+// The names of the members are the same in Crystal.
+struct SameNames {
+  int y = 1;
+  int Y = 2;
+  int y_ = 3;
+};
+
 struct Line {
   Point v1, v2;
 };
