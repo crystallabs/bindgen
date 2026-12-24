@@ -12,6 +12,17 @@ processors:
   - sanity_check
 
 classes:
+  PureDestructor: PureDestructor
+  FirstSized: FirstSized
+  SecondSized: SecondSized
+  BothSized: BothSized
+  FirstPure: FirstPure
+  SecondPure: SecondPure
+  BothPure: BothPure
+  NotSubclassable: NotSubclassable
+  Operators: Operators
+  Directory: Directory
+  Shop: Shop
   Base: Base
   AbstractThing: AbstractThing
   Subclass: Subclass
@@ -58,6 +69,16 @@ enums:
   Mood: Mood
 
 types:
+  Money:
+    kind: Struct
+    builtin: true
+    pass_by: Value
+    wrapper_pass_by: Value
+    cpp_type: double
+    binding_type: Float64
+    crystal_type: Float64
+    to_cpp: "Money(%)"
+    from_cpp: "(%).v"
   Triple: # A built-in structure, like Qt's CrystalVariant; declared in the spec
     builtin: true
     kind: Struct

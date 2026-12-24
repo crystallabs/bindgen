@@ -20,13 +20,19 @@ module Bindgen
         class_name ||= method.class_name
         wrapped_class ||= method.class_name
 
+        # A reference to a converted result, like a `const std::string &`, needs
+        # the result to exist after the call.
+        if !in_superclass && method.return_type.reference? && converted?(method.return_type)
+          stored_type = method.return_type.base_name
+        end
+
         body = case
                when in_superclass
                  SuperclassBody.new(class_name, target || raise ArgumentError.new("Superclass method needs a target"))
                when target
-                 VirtualBody.new(class_name, wrapped_class, target, virtual_target)
+                 VirtualBody.new(class_name, wrapped_class, target, virtual_target, stored_type)
                else
-                 PureBody.new(class_name, wrapped_class, virtual_target)
+                 PureBody.new(class_name, wrapped_class, virtual_target, stored_type)
                end
 
         Call.new(
@@ -36,6 +42,12 @@ module Bindgen
           result: pass.through(method.return_type),
           body: body,
         )
+      end
+
+      # Is a *type* returned by Crystal converted by a template of its rules?
+      private def converted?(type : Parser::Type) : Bool
+        rules = @db[type]?
+        !rules.nil? && !rules.to_cpp.no_op? && !@db.container_pointer?(type)
       end
 
       abstract class Body < Call::Body
@@ -61,14 +73,19 @@ module Bindgen
 
           %[#{"#{func_result} " unless call.origin.conversion_operator?}#{call.name}(#{func_args}) #{const}#{override}{\n] \
           %[#{code_body(const, call, platform, result_type)}\n] \
-          %[}\n]
+          %[}\n#{members(call)}]
+        end
+
+        # Members of the class the method needs.
+        protected def members(call : Call) : String?
         end
 
         # The statements calling *target*, indented by *indent*.  See
         # `Cpp::Format#out_statements` for the out arguments of a call into
-        # Crystal.
-        protected def call_statements(target : Call, platform, result_type, indent : String) : String
+        # Crystal.  The result is assigned to the *member* before, if any.
+        protected def call_statements(target : Call, platform, result_type, indent : String, member : String? = nil) : String
           code = target.body.to_code(target, platform)
+          code = "_self_->#{member} = #{code}" if member
           lines = Cpp::Format.new.out_statements(target.arguments, code, result_type)
           lines.join("\n") { |line| "#{indent}#{line}" }
         end
@@ -79,7 +96,23 @@ module Bindgen
       abstract class OverridingBody < Body
         getter? overriding : Bool = true
 
-        def initialize(@class : String, @wrapped_class : String, @virtual_target : Call)
+        # The result of the override is stored in a member of the *stored_type*
+        # before it's returned, if any.
+        def initialize(@class : String, @wrapped_class : String, @virtual_target : Call, @stored_type : String?)
+        end
+
+        # The name of this member of the method *call*.
+        private def stored_result(call : Call) : String?
+          "bgResult_#{call.origin.mangled_name}" if @stored_type
+        end
+
+        protected def members(call : Call) : String?
+          "mutable #{@stored_type} #{stored_result(call)};\n" if @stored_type
+        end
+
+        # The statements calling the override.
+        protected def override_statements(call, platform, result_type) : String
+          call_statements(@virtual_target, platform, result_type, "    ", stored_result(call))
         end
 
         # Declares `_self_`, and `_crystal_`, the Crystal object which
@@ -103,14 +136,14 @@ module Bindgen
 
       # Body for virtual targets.
       class VirtualBody < OverridingBody
-        def initialize(klass : String, wrapped_class : String, @target : Call, virtual_target : Call)
-          super(klass, wrapped_class, virtual_target)
+        def initialize(klass : String, wrapped_class : String, @target : Call, virtual_target : Call, stored_type : String?)
+          super(klass, wrapped_class, virtual_target, stored_type)
         end
 
         def code_body(const, call, platform, result_type)
           %[#{locals(const)}] \
           %[  if (#{overridden}) {\n] \
-          %[#{call_statements(@virtual_target, platform, result_type, "    ")}\n] \
+          %[#{override_statements(call, platform, result_type)}\n] \
           %[  } else {\n] \
           %[#{call_statements(@target, platform, result_type, "    ")}\n] \
           %[  }]
@@ -137,7 +170,7 @@ module Bindgen
         def code_body(const, call, platform, result_type)
           %[#{locals(const)}] \
           %[  if (bindgen_likely(#{overridden})) {\n] \
-          %[#{call_statements(@virtual_target, platform, result_type, "    ")}\n] \
+          %[#{override_statements(call, platform, result_type)}\n] \
           %[  } else if (#{@virtual_target.name}.isValid()) {\n] \
           %[    bindgen_fatal_panic("The Crystal object implementing pure method #{call.origin.class_name}::#{call.name} was collected");\n] \
           %[  } else {\n] \

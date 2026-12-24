@@ -240,6 +240,64 @@ describe "C++ virtual overriding from Crystal feature" do
         end
       end
 
+      class CrystalPureDestructor < Test::PureDestructor
+        def area : Int32
+          99
+        end
+      end
+
+      class CrystalBothPure < Test::BothPure
+        def size : Int32
+          4
+        end
+      end
+
+      class CrystalOperators < Test::Operators
+        getter called = [] of String
+
+        def ==(other : Test::Operators) : Bool
+          called << "=="
+          super
+        end
+
+        def [](i : Int32) : Int32
+          called << "[]"
+          super
+        end
+
+        def call(a : Int32, b : Int32) : Int32
+          called << "call"
+          super
+        end
+
+        def - : Int32
+          called << "-"
+          super
+        end
+
+        def succ! : Test::Operators
+          called << "succ!"
+          super
+        end
+
+        def to_bool : Bool
+          called << "to_bool"
+          super
+        end
+      end
+
+      class CrystalDirectory < Test::Directory
+        def current : String
+          "a string which is allocated on the #{"heap"}"
+        end
+      end
+
+      class CrystalShop < Test::Shop
+        def price(m : Float64) : Float64
+          super + 1
+        end
+      end
+
       # Must be reopened because this type is private
       class Test::Subclass::Superclass
         def has_random_number?
@@ -515,6 +573,41 @@ describe "C++ virtual overriding from Crystal feature" do
 
       it "supports classes whose virtual methods are all filtered" do
         Test::OnlyFilteredVirtuals.new.value.should eq(8)
+      end
+
+      it "subclasses a class which is abstract only by its destructor" do
+        CrystalPureDestructor.new.call_area.should eq(99)
+      end
+
+      it "keeps the methods of two bases apart" do
+        both = Test::BothSized.new
+        both.first_size.should eq(1)
+        both.second_size.should eq(2)
+        CrystalBothPure.new.first_size.should eq(4)
+        CrystalBothPure.new.second_size.should eq(4)
+      end
+
+      it "doesn't construct a class whose pure methods can't be implemented" do
+        {% begin %}
+          {% names = Test::NotSubclassable.methods.select(&.name.== "initialize").map(&.args.map(&.name.stringify)) %}
+          {{ names }}.should eq([["unwrap"]])
+        {% end %}
+      end
+
+      it "calls virtual operators by super" do
+        operators = CrystalOperators.new
+        operators.use_all.should eq(Test::Operators.new.use_all)
+        operators.called.should eq(["succ!", "[]", "call", "-", "==", "to_bool"])
+      end
+
+      it "returns a reference to a converted result" do
+        Test::Directory.new.call_current.should eq("/")
+        CrystalDirectory.new.call_current.should eq("a string which is allocated on the heap")
+      end
+
+      it "passes types converted to one of Crystal" do
+        Test::Shop.new.call_price.should eq(2.0)
+        CrystalShop.new.call_price.should eq(3.0)
       end
     end
   end
