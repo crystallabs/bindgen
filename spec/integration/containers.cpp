@@ -21,6 +21,9 @@ class Containers {
 public:
   std::vector<Secret> secrets() { return { Secret::Hidden }; }
 
+  operator std::vector<int>() const { return { 4, 5 }; }
+  operator std::vector<float>() const { return { 4.5 }; } // Not instantiated
+
   // Pairs are converted to and from tuples.
   std::pair<std::string, int> entry() {
     return { "one", 1 };

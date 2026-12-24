@@ -11,6 +11,13 @@ describe "container instantiation feature" do
         end
       end
 
+      context "conversion operator to a container" do
+        it "is wrapped if the container is instantiated" do
+          Test::Containers.new.to_std_vector_int.to_a.should eq([4, 5])
+          Test::Containers.new.responds_to?(:to_std_vector_float).should be_false
+        end
+      end
+
       context "set container" do
         it "wraps a result" do
           evens = Test::Containers.new.evens(5)

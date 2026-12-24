@@ -110,8 +110,9 @@ into methods in the wrapper classes.  Bindgen always uses the operators
 directly, and never invokes them as regular method calls.
 
 A conversion operator becomes a method named after its type: `operator bool()`
-is `#to_bool`, `operator unsigned int()` is `#to_unsigned_int`.  One to a type
-without rules is ignored.
+is `#to_bool`, `operator unsigned int()` is `#to_unsigned_int`, and `operator
+std::string()` is `#to_std_string`.  One to a type without rules, or to a
+container which isn't among the configured `instantiations`, is ignored.
 
 An `operator<=>` returning a `std::strong_ordering` or another of the standard
 library's orderings, like a defaulted one, is ignored too, unless the type is

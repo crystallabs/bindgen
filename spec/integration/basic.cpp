@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <gc/gc.h>
 
 class IgnoreMe { };
@@ -38,6 +39,10 @@ public:
   const IgnoreMe *ignoreByReturnCPtr() { return new IgnoreMe(); }
 };
 
+namespace Units {
+  struct Meters { int count; };
+}
+
 struct Copyable {
   int value;
 
@@ -51,6 +56,8 @@ struct Copyable {
 
   operator int() const { return value; }
   operator bool() const { return value != 0; }
+  operator std::string() const { return std::to_string(value); }
+  operator Units::Meters() const { return Units::Meters { value }; }
 
   // A pointer to a member can't be named in Crystal, this is ignored.
   typedef int Copyable::*MemberPointer;

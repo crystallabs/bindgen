@@ -160,9 +160,16 @@ module Bindgen
       )
       end
 
+      def after_initialize
+        # Clang writes `operator string` for `operator std::string`, which can't
+        # be called by this name.
+        @name = "operator #{@return_type.full_name}" if conversion_operator?
+        rename_equal_arguments
+      end
+
       # Tells arguments apart whose names are the same in Crystal, like `x` and
       # `X`, by appending underscores to the later ones.
-      def after_initialize
+      private def rename_equal_arguments
         return if @arguments.size < 2
 
         names = Set(String).new(@arguments.size)

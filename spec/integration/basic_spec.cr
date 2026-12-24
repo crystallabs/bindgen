@@ -35,6 +35,8 @@ describe "a basic C++ wrapper" do
         it "supports conversion operators" do
           Test::Copyable.new(7).to_int.should eq(7)
           Test::Copyable.new(0).to_bool.should be_false
+          Test::Copyable.new(7).to_std_string.should eq("7")
+          Test::Copyable.new(7).to_units_meters.count.should eq(7)
         end
 
         it "defaults a nullptr pointer argument to nil" do

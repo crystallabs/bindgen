@@ -48,7 +48,7 @@ module Bindgen
 
         # Rule 5: Conversion operators to types without rules, as their name
         # can be anything, like a pointer to a member
-        remove ||= m.conversion_operator? && @db[m.return_type]?.nil?
+        remove ||= m.conversion_operator? && @db[m.return_type]?.nil? && !instantiated?(m.return_type)
 
         # Rule 6: Deprecated methods, overload by overload
         remove ||= @config.ignore_deprecated? && m.deprecated?
@@ -107,6 +107,19 @@ module Bindgen
         return false if @db[type]?
 
         @config.containers.none?(&.class.== templ.base_name)
+      end
+
+      # Checks if *type* is among the `instantiations` of a container.  The
+      # processor `instantiate_containers`, which runs later, gives it rules.
+      private def instantiated?(type) : Bool
+        return false unless templ = type.template
+
+        arguments = templ.arguments.map { |arg| @db.resolve_aliases(arg).full_name }
+        @config.containers.any? do |container|
+          container.class == templ.base_name && container.instantiations.any? do |instance|
+            instance.map { |arg| @db.resolve_aliases(arg).full_name } == arguments
+          end
+        end
       end
     end
   end

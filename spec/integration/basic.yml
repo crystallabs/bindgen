@@ -5,6 +5,7 @@
 classes:
   Adder: AdderWrap
   Ops: Ops
+  Units::Meters: Units::Meters
   Clock: Clock
   Init: Init
   Names: Names
