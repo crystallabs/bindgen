@@ -4,6 +4,8 @@ module Bindgen
     # This processor must be run *before* any processor that generates platform
     # specific `Call`s, like `Crystal` or `Cpp`.
     class InstantiateContainers < Base
+      include TypeHelper
+
       # Name of the "standard" built-in integer C++ type.  Required for the
       # generated `#size` method, and `#unsafe_at` of sequential containers.
       CPP_INTEGER_TYPE = "int"
@@ -575,9 +577,15 @@ module Bindgen
       # *instantiation*.  The members are reached through the helper functions
       # `bindgen_pair_first`, `bindgen_pair_second` and `bindgen_pair_set` of
       # `bindgen_helper.hpp`, as they are fields, not methods.
+      #
+      # A pair passed to C++ is built empty, and then set.  Without these methods
+      # one of values which don't support this can still be returned to Crystal.
       private def build_pair_class(container, templ_type : Parser::Type) : Parser::Class
         first_type, second_type = templ_type.template_arguments
-        klass = container_class(container, templ_type)
+        classes = {class_of_value(first_type), class_of_value(second_type)}
+        constructible = classes.all? { |value| value.nil? || value.has_default_constructor? }
+        assignable = classes.all? { |value| value.nil? || value.copy_assignable? }
+        klass = container_class(container, templ_type, constructible)
         # The typedef, which Crystal knows as the wrapper class: The pair type
         # itself converts to a `Tuple`.
         self_type = Parser::Type.parse("#{klass.name} &")
@@ -585,11 +593,14 @@ module Bindgen
         first_arg = Parser::Argument.new("first", first_type)
         second_arg = Parser::Argument.new("second", second_type)
 
-        klass.methods << default_constructor_method(klass)
+        klass.methods << default_constructor_method(klass) if constructible
         klass.methods << map_helper_method(klass, "bindgen_pair_first", "first", [pair_arg], first_type.never_nil)
         klass.methods << map_helper_method(klass, "bindgen_pair_second", "second", [pair_arg], second_type.never_nil)
-        klass.methods << map_helper_method(klass, "bindgen_pair_set", "set",
-          [pair_arg, first_arg, second_arg], Parser::Type::VOID)
+
+        if assignable
+          klass.methods << map_helper_method(klass, "bindgen_pair_set", "set",
+            [pair_arg, first_arg, second_arg], Parser::Type::VOID)
+        end
 
         klass
       end
@@ -690,8 +701,8 @@ module Bindgen
       #
       # Note: The returned class doesn't include any modules.  This is done on
       # the `Graph::Class` of the Crystal wrapper, see `#container_module`.
-      private def container_class(container, templ_type : Parser::Type) : Parser::Class
-        Parser::Class.new(name: container_class_name(templ_type), has_default_constructor: true)
+      private def container_class(container, templ_type : Parser::Type, has_default_constructor = true) : Parser::Class
+        Parser::Class.new(name: container_class_name(templ_type), has_default_constructor: has_default_constructor)
       end
 
       # The name of the C++ typedef of the instantiation *templ_type*, and of

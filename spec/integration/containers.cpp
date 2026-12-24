@@ -312,6 +312,22 @@ public:
   }
 };
 
+// A pair without a default constructor, as one of its values has none.
+class Label {
+public:
+  Label(int number) : number(number) { }
+  int value() const { return number; }
+
+private:
+  int number;
+};
+
+class Labels {
+public:
+  std::pair<Label, int> first() { return { Label(3), 4 }; }
+  std::vector<std::pair<int, Label>> all() { return { { 1, Label(5) } }; }
+};
+
 std::optional<Point> Containers::maybePoint(bool some) {
   if (some) return Point{ 3, 4 };
   return std::nullopt;

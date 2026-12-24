@@ -252,6 +252,13 @@ describe "container instantiation feature" do
           Test::Containers.new.sum_all({5 => [5], 6 => [6, 6]}).should eq(17)
         end
 
+        it "returns pairs without a default constructor" do
+          label, number = Test::Labels.new.first
+          label.value.should eq(3)
+          number.should eq(4)
+          Test::Labels.new.all.map { |k, v| {k, v.value} }.should eq([{1, 5}])
+        end
+
         it "works inside of containers of another kind" do
           Test::Containers.new.tables.map(&.to_h).should eq([{1 => 2}, {3 => 4, 5 => 6}])
           Test::Containers.new.groups.map { |k, v| {k, v.to_a} }.should eq([{1, [2, 3]}, {4, [] of Int32}])
