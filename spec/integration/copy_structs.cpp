@@ -203,6 +203,7 @@ public:
   static const Point origin;
   static constexpr float c_f32 = 1.2;
   static const bool c_b = true;
+  static const bool c_false = false;
 
 protected:
   int x_prot;
