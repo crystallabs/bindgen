@@ -13,9 +13,11 @@ void OperatorMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResu
 
 	// A templated operator, like a friend `template <typename T>
 	// operator<<(QDataStream &, const T &)`, has no concrete signature.
-	if (op->isTemplated() || op->getTemplatedKind() != clang::FunctionDecl::TK_NonTemplate) return;
+	if (op->isTemplated() || op->isFunctionTemplateSpecialization()) return;
 	if (op->getReturnType()->isDependentType()) return;
-	if (op->isDeleted()) return;
+	if (op != TypeHelper::mainDeclaration(op)) return;
+	if (op->isDeleted() || op->isConsteval() || op->hasAttr<clang::UnavailableAttr>()) return;
+	if (op->getParamDecl(0)->getType()->isRValueReferenceType()) return; // As in `runOnMethod`
 	for (const clang::ParmVarDecl *param : op->parameters()) {
 		if (param->getType()->isDependentType()) return;
 	}

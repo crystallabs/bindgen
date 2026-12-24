@@ -643,6 +643,29 @@ bool TypeHelper::readValue(LiteralData &literal, const clang::QualType &qt,
 	}
 }
 
+const clang::FunctionDecl *TypeHelper::mainDeclaration(const clang::FunctionDecl *func) {
+	const clang::FunctionDecl *best = nullptr;
+	unsigned bestScore = 0;
+
+	for (const clang::FunctionDecl *decl : func->redecls()) {
+		if (decl->getLexicalDeclContext()->isFunctionOrMethod()) continue;
+
+		unsigned score = 1;
+		for (const clang::ParmVarDecl *param : decl->parameters()) {
+			if (param->hasDefaultArg()) score += 1000;
+			if (param->getIdentifier()) score++;
+		}
+
+		// `redecls` starts anywhere, but the first one in the source shall win.
+		if (score > bestScore || (score == bestScore && decl->isFirstDecl())) {
+			best = decl;
+			bestScore = score;
+		}
+	}
+
+	return best ? best : func->getFirstDecl();
+}
+
 void TypeHelper::addFunctionParameters(const clang::FunctionDecl *func, Method &m) {
 	// The `this Foo &self` of C++23 isn't passed by the caller.
 #if CLANG_VERSION_MAJOR >= 18

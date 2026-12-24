@@ -13,6 +13,23 @@ bool FunctionMatchHandler::isActive() {
 	return FunctionRegex.empty() == false;
 }
 
+// Is the symbol of *func* called differently, by `__asm__("name")`?
+static bool isRenamedSymbol(const clang::FunctionDecl *func) {
+	const auto *label = func->getAttr<clang::AsmLabelAttr>();
+	if (!label) return false;
+
+	// Headers of macOS label functions like `open` by the symbol they have anyway.
+	bool isMachO = func->getASTContext().getTargetInfo().getTriple().isOSBinFormatMachO();
+	return label->getLabel() != (isMachO ? "_" : "") + func->getNameAsString();
+}
+
+// Can *func* be called by its name as C function?  The library has no symbol of
+// a `static` or `inline` one.
+static bool isExternC(const clang::FunctionDecl *func) {
+	if (!func->isExternallyVisible() || func->isInlined() || isRenamedSymbol(func)) return false;
+	return func->isExternC() || func->isInExternCContext();
+}
+
 void FunctionMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResult &result) {
 	const clang::FunctionDecl *func = result.Nodes.getNodeAs<clang::FunctionDecl>("functionDecl");
 	if (!func) return;
@@ -21,9 +38,12 @@ void FunctionMatchHandler::run(const clang::ast_matchers::MatchFinder::MatchResu
 	// concrete signature, and a deleted function can't be called.
 	if (llvm::isa<clang::CXXMethodDecl>(func)) return;
 	if (func->isTemplated() || func->getTemplatedKind() != clang::FunctionDecl::TK_NonTemplate) return;
-	if (func->isDeleted()) return;
+	if (func->isDeleted() || func->isConsteval() || func->hasAttr<clang::UnavailableAttr>()) return;
 
-	runOnFunction(func);
+	// Operators are wrapped as methods, and an anonymous namespace has no name.
+	if (func->isOverloadedOperator() || func->getLiteralIdentifier() || func->isInAnonymousNamespace()) return;
+
+	if (func == TypeHelper::mainDeclaration(func)) runOnFunction(func);
 }
 
 bool FunctionMatchHandler::isFunctionInteresting(const std::string &name) const {
@@ -37,13 +57,6 @@ static std::string getFunctionParentName(const std::string &fullName, const std:
 		int parentLen = fullName.size() - funcName.size() - 2; // Substract "::" too
 		return fullName.substr(0, parentLen);
 	}
-}
-
-// Can *func* be called by its name as C function?  The library has no symbol of
-// a `static` or `inline` one.
-static bool isExternC(const clang::FunctionDecl *func) {
-	if (!func->isExternallyVisible() || func->isInlined()) return false;
-	return func->isExternC() || func->isInExternCContext();
 }
 
 static Method buildMethod(const clang::FunctionDecl *func, const std::string &fullName) {
