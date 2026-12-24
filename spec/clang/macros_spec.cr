@@ -177,4 +177,23 @@ describe "clang tool macros feature" do
       ]
     )
   end
+
+  it "exports the last definition of a macro" do
+    clang_tool(
+      <<-CPP,
+        #define TWICE 5
+        #define OTHER 1
+        #define TWICE 5
+        #define CHANGED 1
+        #undef CHANGED
+        #define CHANGED 2
+        CPP
+      "-m 'TWICE|OTHER|CHANGED'",
+      macros: [
+        {name: "TWICE", evaluated: 5},
+        {name: "OTHER", evaluated: 1},
+        {name: "CHANGED", evaluated: 2},
+      ]
+    )
+  end
 end

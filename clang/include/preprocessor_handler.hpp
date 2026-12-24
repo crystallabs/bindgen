@@ -20,6 +20,7 @@ private:
 	clang::Preprocessor &m_preprocessor;
 	Document &m_document;
 	Regex m_regex;
+	std::map<std::string, size_t> m_indices; // Of the macros in the document, by name
 };
 
 #endif // PREPROCESSOR_HANDLER_HPP

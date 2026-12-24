@@ -33,7 +33,14 @@ void PreprocessorHandler::MacroDefined(const clang::Token &token, const clang::M
 	m.name = name;
 
 	if (initializeMacro(m, token, md)) {
-		this->m_document.macros.push_back(m);
+		// A redefinition replaces the macro, only its last value is evaluated.
+		auto known = this->m_indices.find(name);
+		if (known != this->m_indices.end()) {
+			this->m_document.macros[known->second] = m;
+		} else {
+			this->m_indices[name] = this->m_document.macros.size();
+			this->m_document.macros.push_back(m);
+		}
 	}
 }
 
