@@ -643,7 +643,10 @@ Methods added later, by `InstantiateContainers` for a parsed instantiation
 and by `Inheritance` from the base classes, are filtered by the same rules,
 so a single run early in the pipeline suffices.  Methods using a type nested
 in a template instantiation, like `QList<QString>::iterator`, are dropped
-unless the type has rules.
+unless the type has rules.  So are those using a template instantiation which
+is neither configured nor a container, like `std::unique_ptr<Foo>`, also as
+element of a container, and a container whose elements can't be copied or which
+has an argument besides its elements, like `std::set<int, std::greater<int>>`.
 
 ## `Functions`
 

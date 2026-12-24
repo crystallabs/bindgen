@@ -221,6 +221,17 @@ describe "container instantiation feature" do
         end
       end
 
+      context "container which can't be instantiated" do
+        it "drops the methods using it" do
+          {{ Test::UnsupportedContainers.has_method?("move_only") }}.should be_false
+          {{ Test::UnsupportedContainers.has_method?("nested") }}.should be_false
+          {{ Test::UnsupportedContainers.has_method?("pointers") }}.should be_false
+          {{ Test::UnsupportedContainers.has_method?("functions") }}.should be_false
+          {{ Test::UnsupportedContainers.has_method?("descending") }}.should be_false
+          Test::UnsupportedContainers.new.supported.size.should eq(1)
+        end
+      end
+
       context "associative container" do
         it "works with auto instantiated container (result)" do
           names = Test::Containers.new.number_names

@@ -8,7 +8,8 @@ module Bindgen
     #    `type.CLASS.ignore_methods` (See `TypeDatabase::MethodPattern`)
     # 3. Methods using anonymous types are ignored, unless the type is named by
     #    a `typedef` (See `InstanceProperties`)
-    # 4. Methods using unknown template instantiations are always ignored
+    # 4. Methods using unknown template instantiations are always ignored, also
+    #    as elements of a container, and containers which can't be instantiated
     # 5. Conversion operators to types without rules
     # 6. Methods declared `[[deprecated]]`, if `ignore_deprecated` is set
     # 7. Methods using types nested in a template instantiation
@@ -16,6 +17,7 @@ module Bindgen
     # 9. Methods using a template of an ignored type
     class FilterMethods < Base
       include Graph::Visitor::MayDelete
+      include TypeHelper
 
       # Looks up a class by its name.
       private def class_by_name?(name : String) : Parser::Class?
@@ -106,7 +108,24 @@ module Bindgen
         return false unless templ = type.template
         return false if @db[type]?
 
-        @config.containers.none?(&.class.== templ.base_name)
+        @config.containers.none?(&.class.== templ.base_name) || unsupported_container?(type)
+      end
+
+      # Checks if *type* is a container Crystal can't have, at any depth: one
+      # whose elements can't be copied, or are of an unknown template or a
+      # `std::function`, like a `std::vector<std::unique_ptr<Foo>>`, or one with
+      # an argument besides its elements, like a `std::set<int, std::greater<int>>`.
+      def unsupported_container?(type : Parser::Type) : Bool
+        return false unless templ = type.template
+        return false unless container = @config.containers.find(&.class.== templ.base_name)
+        return true if templ.arguments.size > container.element_types
+
+        templ.arguments.any? do |arg|
+          element = @db.resolve_aliases(arg)
+          next true if element.kind.function? || unknown_template?(element)
+
+          class_of_value(element).try(&.has_copy_constructor?) == false
+        end
       end
 
       # Checks if *type* is among the `instantiations` of a container.  The

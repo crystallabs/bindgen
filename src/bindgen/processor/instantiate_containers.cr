@@ -195,7 +195,7 @@ module Bindgen
                 next unless templ
                 nested = @config.containers.find(&.class.== templ.base_name)
                 next unless nested
-                arg_count = nested.type.pair? || nested.type.associative? ? 2 : 1
+                arg_count = nested.element_types
                 next if templ.arguments.size < arg_count
 
                 instantiation = templ.arguments[0...arg_count].map { |t| @db.resolve_aliases(t).full_name }

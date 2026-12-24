@@ -108,6 +108,12 @@ module Bindgen
       # List of instantiations to create.
       property instantiations = Set(Array(String)).new
 
+      # Count of the template arguments naming the types of the elements.  A type
+      # may have more, like the allocator of a `std::vector`.
+      def element_types : Int32
+        type.associative? || type.pair? ? 2 : 1
+      end
+
       # Method to access an element at an index, or the value of an optional.
       @[YAML::Field(key: "access_method")]
       property configured_access_method : String?

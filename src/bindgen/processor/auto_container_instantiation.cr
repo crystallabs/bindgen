@@ -59,8 +59,11 @@ module Bindgen
 
         # Check for the correct amount of template arguments.  There may be more
         # than those arguments, which are usually allocators.
-        arg_count = container_type_arguments(container.type)
+        arg_count = container.element_types
         return if templ.arguments.size < arg_count
+
+        # Methods using it are dropped, but a class may derive from it.
+        return if FilterMethods.new(@config, @db).unsupported_container?(type)
 
         # A container of an ignored type, like `QMap<QFont::Tag, quint32>`
         # of a dropped method, has no element type to name.
@@ -72,20 +75,6 @@ module Bindgen
         end
 
         container.instantiations << instantiation
-      end
-
-      # Returns the count of template arguments expected for a container of
-      # *type*.
-      private def container_type_arguments(type)
-        case type
-        when .sequential?  then 1
-        when .associative? then 2
-        when .pair?        then 2
-        when .optional?    then 1
-        when .set?         then 1
-        else
-          raise "BUG: Missing case for #{type.inspect}"
-        end
       end
     end
   end

@@ -19,6 +19,8 @@ classes:
   Label: Label
   Labels: Labels
   ContainerPointers: ContainerPointers
+  MoveOnly: MoveOnly
+  UnsupportedContainers: UnsupportedContainers
 
 containers:
   - class: std::vector

@@ -1,3 +1,5 @@
+#include <functional>
+#include <memory>
 #include <vector>
 #include <string>
 #include <map>
@@ -347,6 +349,23 @@ public:
 private:
   std::vector<int> values = { 1, 2 };
   std::pair<int, int> limits = { 3, 4 };
+};
+
+// Containers which can't be instantiated: the methods using them are left out.
+class MoveOnly {
+public:
+  MoveOnly() { }
+  MoveOnly(MoveOnly &&) { }
+};
+
+class UnsupportedContainers {
+public:
+  std::vector<MoveOnly> &moveOnly() { static std::vector<MoveOnly> list; return list; }
+  std::vector<std::vector<MoveOnly>> *nested() { return nullptr; }
+  std::vector<std::unique_ptr<Label>> pointers() { return { }; }
+  std::vector<std::function<void()>> functions() { return { }; }
+  std::set<int, std::greater<int>> descending() { return { 1, 2 }; }
+  std::vector<MoveOnly *> supported() { return { nullptr }; }
 };
 
 std::optional<Point> Containers::maybePoint(bool some) {
