@@ -196,4 +196,15 @@ describe "clang tool macros feature" do
       ]
     )
   end
+
+  it "skips a macro using _Pragma" do
+    clang_tool(
+      <<-CPP,
+        #define BG_QUIET _Pragma("GCC diagnostic push") 1
+        #define BG_LOUD 2
+        CPP
+      "-m 'BG_QUIET|BG_LOUD'",
+      macros: [{name: "BG_QUIET", evaluated: nil}, {name: "BG_LOUD", evaluated: 2}],
+    )
+  end
 end

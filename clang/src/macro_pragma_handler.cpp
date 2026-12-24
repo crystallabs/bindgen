@@ -48,6 +48,7 @@ static bool nestsBrackets(clang::Preprocessor &pp, const clang::MacroInfo *info,
 			break;
 		default:
 			if (const clang::IdentifierInfo *identifier = token.getIdentifierInfo()) {
+				if (identifier->isStr("_Pragma")) return false; // No expression, and may need a file
 				const clang::MacroInfo *used = pp.getMacroInfo(identifier);
 				if (used && !nestsBrackets(pp, used, open, active)) return false;
 			}
