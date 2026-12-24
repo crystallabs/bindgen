@@ -3,6 +3,22 @@ require "./spec_helper"
 describe "std::function arguments" do
   it "works" do
     build_and_run("std_function") do
+      class CrystalMapper < Test::Mapper
+        getter spots = [] of Test::Spot
+
+        def moved(to : Test::Spot) : Nil
+          @spots << to
+        end
+
+        def origin : Test::Spot
+          raise "origin"
+        end
+
+        def center : Test::Spot
+          raise "center"
+        end
+      end
+
       # Counts its collected instances.
       class Payload
         class_property collected = 0
@@ -95,6 +111,41 @@ describe "std::function arguments" do
           end
           Payload.collected.should eq(collected + 1)
           button.trigger.should be_false
+        end
+      end
+
+      describe "objects" do
+        it "passed by reference can be stored" do
+          spots = [] of Test::Spot
+          Test::Mapper.new.each { |spot| spots << spot }
+          spots.map(&.x).should eq([1, 2, 3])
+          spots.map(&.name).uniq!.should eq(["a spot whose name is on the heap"])
+
+          mapper = CrystalMapper.new
+          4.times { |i| mapper.call_moved(i) }
+          mapper.spots.map(&.x).should eq([0, 1, 2, 3])
+        end
+
+        it "constructed by Crystal are passed as they are" do
+          spot = Test::Spot.new(3)
+          Test::Mapper.new.same(spot, &.same?(spot)).should be_true
+        end
+
+        it "are default-constructed if the callback raises" do
+          messages = [] of String?
+          default = Test::BindgenHelper.on_exception
+          Test::BindgenHelper.on_exception = ->(e : Exception) { messages << e.message; nil }
+
+          begin
+            Test::Mapper.new.map { |x| Test::Spot.new(x + 1) }.should eq(6)
+            Test::Mapper.new.map { |_| raise "map" }.should eq(0)
+            CrystalMapper.new.call_origin.should eq(0)
+            CrystalMapper.new.call_center.should eq(0)
+          ensure
+            Test::BindgenHelper.on_exception = default
+          end
+
+          messages.should eq(["map", "origin", "center"])
         end
       end
     end

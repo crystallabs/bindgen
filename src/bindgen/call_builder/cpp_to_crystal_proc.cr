@@ -31,6 +31,7 @@ module Bindgen
         # A converted one is a temporary, which `bindgen_address` of
         # `bindgen_helper.hpp` keeps alive for the call.
         address = Template.from_string("bindgen_address(%)", simple: true)
+        copied = Template.from_string("bindgen_callback_argument(%)", simple: true)
         outs = method.out_arguments(@db)
         arguments = method.arguments.map_with_index do |arg, idx|
           name = Cpp::Argument.name(arg, idx)
@@ -39,6 +40,8 @@ module Bindgen
           result = pass.passthrough_to_crystal(arg)
           if pass.proc_by_pointer?(arg) && pass.to_crystal(arg).pointer < 1
             result = result.copy_with(conversion: result.conversion.followed_by(address))
+          elsif copied_reference?(arg)
+            result = result.copy_with(conversion: copied)
           end
           result.to_argument(name)
         end
@@ -60,6 +63,17 @@ module Bindgen
           arguments: arguments,
           body: lambda ? LambdaBody.new(capture) : InvokeBody.new,
         )
+      end
+
+      # Is *arg* a `const T &` of a wrapped class?  C++ may pass a temporary,
+      # see `bindgen_callback_argument` of `bindgen_helper.hpp`.
+      private def copied_reference?(arg : Parser::Argument) : Bool
+        return false unless arg.const? && arg.reference? && arg.pointer == 1
+        return false unless rules = @db[arg]?
+        return false if !rules.kind.class? || !rules.from_cpp.no_op? || rules.copy_structure?
+
+        klass = rules.graph_node.as?(Graph::Class).try(&.origin)
+        !klass.nil? && klass.has_copy_constructor? && klass.destructible? && !klass.abstract?
       end
 
       # Builds the out argument *arg* of a call into Crystal, see

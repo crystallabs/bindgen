@@ -448,6 +448,11 @@ The arguments and result values are proxied back and forth from C++ like normal
 wrappers do.  The rules of argument handling is the same.  Such overrides will
 look and behave the same to C++ as any other virtual C++ method.
 
+An object C++ passes by `const` reference may be a temporary, so the override
+gets a copy it can store, if the class can be copied.  An object a Crystal
+object constructed, or one of a subclass, is passed itself.  The same applies
+to the arguments of blocks.
+
 A virtual method marked `final` can't be overridden, and no method of a class
 marked `final` can be overridden.
 
