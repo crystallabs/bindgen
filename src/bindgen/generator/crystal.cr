@@ -6,6 +6,14 @@ module Bindgen
 
       PLATFORM = Graph::Platform::Crystal
 
+      # Types of Crystal the wrapper methods refer to.
+      CRYSTAL_TYPES = Set{
+        "Array", "Bool", "Enumerable", "Exception", "Float32", "Float64",
+        "Hash", "Indexable", "Int8", "Int16", "Int32", "Int64", "LibC", "Nil",
+        "Pointer", "Proc", "Slice", "StaticArray", "String", "Tuple", "UInt8",
+        "UInt16", "UInt32", "UInt64", "Void",
+      }
+
       def initialize(*args)
         super
 
@@ -17,6 +25,10 @@ module Bindgen
         # Classes held back until their superclass, and the types their
         # included modules name, have been written.
         @deferred = [] of Graph::Class
+
+        # Global paths of the types hidden in the current open scope, by name.
+        # See `#with_scope`.
+        @hidden_types = {} of String => String
       end
 
       def write(node : Graph::Container)
@@ -263,9 +275,63 @@ module Bindgen
         write_doc klass.origin.doc
         code_block scope, prefix, isstruct ? "struct" : "class", klass.name, suffix do
           write_included_modules(klass.included_modules)
-          write_instance_variables(klass.instance_variables)
-          visit_children(klass)
+          with_scope(klass) do
+            write_instance_variables(klass.instance_variables)
+            visit_children(klass)
+          end
         end
+      end
+
+      # The type names in the code of a method are relative to the output module.
+      # Inside of `List`, which has a type `List::Item`, Crystal takes an `Item`
+      # for that one, not for the one of the module.  In the block, the code
+      # `#visit_method` writes has the global path for such names of *container*.
+      private def with_scope(container : Graph::Container, &)
+        previous = @hidden_types
+        @hidden_types = hidden_types(container)
+        yield
+      ensure
+        @hidden_types = previous if previous
+      end
+
+      # The names of the types nested in *container*, the containers it is in,
+      # and the classes these inherit from, which other types have too.
+      private def hidden_types(container : Graph::Container) : Hash(String, String)
+        hidden = {} of String => String
+        root = container.find_root.as(Graph::Container)
+
+        while container && !container.same?(root)
+          scope = container
+          while scope
+            scope.nodes.each do |node|
+              next unless node.is_a?(Graph::Class | Graph::Enum | Graph::Namespace)
+              next if node.is_a?(Graph::Class) && !write_class?(node)
+
+              if root.by_name?(node.name)
+                hidden[node.name] = "::#{root.name}::#{node.name}"
+              elsif CRYSTAL_TYPES.includes?(node.name)
+                hidden[node.name] = "::#{node.name}"
+              end
+            end
+
+            base = scope.base_class if scope.is_a?(Graph::Class)
+            scope = base ? Graph::Path.from(base).lookup(scope).as?(Graph::Class) : nil
+          end
+
+          container = container.parent
+        end
+
+        hidden
+      end
+
+      # Replaces the names of hidden types in *code*, see `#with_scope`.
+      private def qualify_hidden_types(code : String) : String
+        return code if @hidden_types.empty?
+
+        # Neither parts of a path nor names of arguments, `Item: 1`.  Those in
+        # strings too: the argument types of virtual methods are, for the glue
+        # to compare them with the ones of an override.
+        code.gsub(/(?<![\w:@$])[A-Z]\w*(?!\w|:(?!:))/) { |name| @hidden_types[name]? || name }
       end
 
       def visit_constant(constant)
@@ -288,7 +354,7 @@ module Bindgen
         typer = Bindgen::Crystal::Typename.new(@db)
 
         variables.each do |name, result|
-          puts "@#{name} : #{typer.full(result)}"
+          puts qualify_hidden_types("@#{name} : #{typer.full(result)}")
         end
 
         puts "" unless variables.empty?
@@ -304,7 +370,7 @@ module Bindgen
             @wrote_glue = true
           end
 
-          super
+          with_scope(ns) { super }
         end
       end
 
@@ -331,7 +397,7 @@ module Bindgen
       def visit_method(method)
         if call = method.calls[PLATFORM]?
           write_doc method.origin.doc
-          puts call.body.to_code(call, PLATFORM)
+          puts qualify_hidden_types(call.body.to_code(call, PLATFORM))
         end
       end
 

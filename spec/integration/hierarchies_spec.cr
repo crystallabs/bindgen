@@ -47,6 +47,12 @@ describe "a configuration of class hierarchies" do
         end
       end
 
+      class EntryOverride < Test::EntrySubList
+        def outer(entry : Test::Entry) : Int32
+          super + 5
+        end
+      end
+
       it "calls the first of several inherited methods of the same name" do
         both = Test::SizeBoth.new
         both.size.should eq(1)
@@ -128,6 +134,16 @@ describe "a configuration of class hierarchies" do
       it "overrides the methods of a template instance" do
         Test::OfTemplate.new.call_twice(4).should eq(8)
         TemplateOverride.new.call_twice(4).should eq(9)
+      end
+
+      it "tells a type from a nested one of the same name" do
+        list = Test::EntryList.new
+        list.outer(Test::Entry.new).should eq(1)
+        list.make_outer.should be_a(Test::Entry)
+        list.inner(Test::EntryList::Entry.new, Test::EntryList::Bool::Yes).should be_true
+
+        Test::EntrySubList.new.inherited(Test::Entry.new).should eq(10)
+        EntryOverride.new.call_outer.should eq(6)
       end
 
       it "passes copied structures by reference to an override" do

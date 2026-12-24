@@ -284,7 +284,12 @@ module Bindgen
         else
           # C arrays are reachable if their elements are.  Do a full look-up.
           type_name = ARRAY_RX.match(expr.type_name).try(&.[1]) || expr.type_name
-          Graph::Path.from(type_name).lookup(base) != nil
+          path = Graph::Path.from(type_name)
+
+          # Names are relative to the output module, see
+          # `Generator::Crystal#with_scope`, where a nested type may hide them
+          # from *base*.  One like `Superclass` is relative to *base*.
+          (path.lookup(base) || path.lookup(base.find_root.as(Graph::Container))) != nil
         end
       end
 

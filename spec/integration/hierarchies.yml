@@ -47,6 +47,13 @@ classes:
   OfTemplate: OfTemplate
   CopiedPoint: CopiedPoint
   PointReader: PointReader
+  Entry: Entry
+  EntryList: EntryList
+  EntryList::EntryRow: EntryList::Entry
+  EntrySubList: EntrySubList
+
+enums:
+  EntryList::Answer: EntryList::Bool
 
 types:
   SendSecond:

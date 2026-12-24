@@ -177,3 +177,25 @@ struct PointReader {
     return reference(point) * 100 + pointer(&point) * 10 + value(point);
   }
 };
+
+// In Crystal, `EntryRow` is called `EntryList::Entry`, and `Answer` is called
+// `EntryList::Bool`.  They hide the types of the same name outside.
+struct Entry {
+  int value = 1;
+};
+
+struct EntryList {
+  struct EntryRow { int row = 2; };
+  enum Answer { No, Yes };
+
+  virtual ~EntryList() { }
+  virtual int outer(Entry *entry) { return entry->value; }
+  virtual bool inner(EntryRow *entry, Answer value) { return entry->row == 2 && value == Yes; }
+  Entry makeOuter() { return Entry(); }
+
+  int callOuter() { Entry entry; return outer(&entry); }
+};
+
+struct EntrySubList : EntryList {
+  int inherited(Entry *entry) { return entry->value * 10; }
+};
