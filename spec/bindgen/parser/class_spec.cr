@@ -18,7 +18,7 @@ describe Bindgen::Parser::Class do
         Parser.argument("ok", "bool *", true),
       ])
 
-      names = klass([method]).wrap_methods.map { |m| m.arguments.map(&.name) }
+      names = klass([method]).wrap_methods.map(&.arguments.map(&.name))
       names.should eq([["a"], ["a", "b", "ok"]])
     end
 

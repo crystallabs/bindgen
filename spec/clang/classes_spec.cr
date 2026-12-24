@@ -199,13 +199,13 @@ describe "clang tool classes feature" do
     {
       "x86_64-unknown-linux-gnu" => {true, false, true},
       "x86_64-unknown-windows"   => {true, true, false},
-    }.each do |target, (plain, ms, sysv)|
+    }.each do |target, (plain, microsoft, sysv)|
       clang_tool(code, "-c Ops", flags: "-target #{target}",
         classes: {
           Ops: {
             fields: [
               {name: "plain", prototype: {isDefaultCallingConvention: plain}},
-              {name: "ms", prototype: {isDefaultCallingConvention: ms}},
+              {name: "ms", prototype: {isDefaultCallingConvention: microsoft}},
               {name: "sysv", prototype: {isDefaultCallingConvention: sysv}},
             ],
           },

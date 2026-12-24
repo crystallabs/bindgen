@@ -284,7 +284,7 @@ describe "Qt-specific wrapper features" do
 
           it "takes the connection type after the type arguments of an overloaded signal" do
             subject = Test::SomeObject.new
-            subject.on_overloaded(Int32, Bool, Test::ConnectionType::QueuedConnection) { |i, b| }
+            subject.on_overloaded(Int32, Bool, Test::ConnectionType::QueuedConnection) { |_, _| }
             Test::QObject.last_connection_type.should eq(Test::ConnectionType::QueuedConnection)
           end
         end
