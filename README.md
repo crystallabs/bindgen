@@ -99,7 +99,8 @@ reference.
 You can use the following projects' .yml files as a source of ideas or syntax for
 your own bindings:
 
-* [Qt5 Bindings](https://github.com/Papierkorb/qt5.cr)
+* [Qt5 Bindings](https://github.com/crystallabs/qt5.cr)
+* [Qt6 Bindings](https://github.com/crystallabs/qt6.cr)
 
 *Have you created and published a usable binding with bindgen? Want to see it here? Send a PR!*
 
