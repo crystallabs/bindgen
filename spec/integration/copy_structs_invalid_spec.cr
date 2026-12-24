@@ -1,9 +1,9 @@
 require "./spec_helper"
 
 # Runs bindgen on `copy_structs_invalid.yml`, wrapping the classes *names* and
-# copying their structure.
+# copying their structure, and the *functions* matching a regular expression.
 # Returns the exit code and the logged error messages.
-private def copy_structures(*names) : {Int32, String}
+private def copy_structures(*names, functions = nil) : {Int32, String}
   name = "copy_structs_invalid"
   path = "#{__DIR__}/#{name}.yml"
 
@@ -16,6 +16,7 @@ private def copy_structures(*names) : {Int32, String}
       b << "  #{type}: #{type}\n" unless type == "Wrapped"
     end
 
+    b << "\nfunctions: { #{functions.inspect}: Taken }\n" if functions
     b << "\ntypes:\n"
     b << "  flag_t: { alias_for: bool }\n"
     b << "  Point: { copy_structure: true, generate_binding: false, generate_wrapper: false }\n"
@@ -114,6 +115,18 @@ describe "copied structure validation" do
     code, errors = copy_structures("UnknownPointerMember")
     code.should eq(1)
     errors.should contain("Struct UnknownPointerMember: Field opaque has unreachable type Opaque")
+  end
+
+  it "reports each type which isn't configured once" do
+    code, errors = copy_structures(functions: "^take_unknown.*")
+    code.should eq(1)
+    errors.lines.should eq([
+      "The type unknown_t isn't configured, but used by Test::Taken.take_unknown(value, count) and 1 more",
+      "The type unknown::kind_t isn't configured, but used by Test::Taken.take_unknown_kind(kind)",
+      "List these types in `classes:` or `enums:`, or leave out what uses them by `ignore: true` in `types:`",
+      "Found 2 errors.  Aborting.",
+      "Internal error",
+    ])
   end
 
   it "rejects such members in a union" do

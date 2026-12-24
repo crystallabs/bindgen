@@ -56,6 +56,13 @@ struct UnknownPointerMember {
   Opaque *opaque;
 };
 
+// Types which aren't configured, valid as names in C++ only.
+struct unknown_t { int a; };
+namespace unknown { enum kind_t { A }; }
+void take_unknown(unknown_t *value, int count) { }
+void take_unknown_too(const unknown_t &value) { }
+void take_unknown_kind(unknown::kind_t kind) { }
+
 union ContainerUnion {
   int id;
   std::vector<int> numbers;

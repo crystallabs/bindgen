@@ -65,6 +65,9 @@ module Bindgen
       def initialize(*_args)
         super
         @errors = [] of Error
+
+        # The users of the types without any rules, see `#collect_unknown_types`
+        @unknown_types = {} of String => Hash(Parser::Method, Graph::Method)
         @platform = Graph::Platform::Crystal
       end
 
@@ -72,18 +75,61 @@ module Bindgen
         @errors << Error.new(*args)
       end
 
-      def process(*_args)
+      def process(graph : Graph::Node, _doc : Parser::Document)
+        collect_unknown_types(graph)
         super
 
-        return if @errors.empty?
+        return if @errors.empty? && @unknown_types.empty?
 
         @errors.each do |error|
           Log.error { "#{error.message} at #{error.node.diagnostics_path}" }
         end
 
-        Log.error { "Found #{@errors.size} errors.  Aborting." }
+        log_unknown_types
+        Log.error { "Found #{@errors.size + @unknown_types.size} errors.  Aborting." }
 
         raise Tool::ExitError.new
+      end
+
+      # Finds the types nothing is configured for: `CrystalBinding` gave them an
+      # alias of their C++ name, which isn't a valid one in Crystal.  Many
+      # methods may use such a type, in the `lib` and in the wrapper, so it's
+      # reported once.
+      private def collect_unknown_types(graph)
+        library = graph.as(Graph::Container).by_name?(Graph::LIB_BINDING).as?(Graph::Container)
+        library.try &.nodes.each do |node|
+          next if !node.is_a?(Graph::Alias) || CAMEL_CASE_RX.matches?(node.name)
+          next if @db[Parser::Type.parse(node.name)]?
+
+          @unknown_types[node.name] = {} of Parser::Method => Graph::Method
+        end
+      end
+
+      # Logs the types without any rules, and an example of what uses each.
+      private def log_unknown_types
+        return if @unknown_types.empty?
+
+        @unknown_types.each do |name, users|
+          message = "The type #{name} isn't configured"
+          message += ", but used by #{users.first_value.diagnostics_path}" unless users.empty?
+          message += " and #{users.size - 1} more" if users.size > 1
+          Log.error { message }
+        end
+
+        Log.error do
+          "List these types in `classes:` or `enums:`, or leave out what uses them by `ignore: true` in `types:`"
+        end
+      end
+
+      # Checks if the type of *expr*, an argument or the result of *method*, can
+      # be reached, unless it's one of the unknown types.
+      private def check_type(method : Graph::Method, expr : Call::Expression, namespace, &) : Nil
+        if users = @unknown_types[expr.type.base_name]?
+          # Show the wrapper method rather than the one of the `lib`.
+          users[method.origin] = method if @platform.crystal? || !users.has_key?(method.origin)
+        elsif !type_reachable?(expr, namespace)
+          add_error(method, yield)
+        end
       end
 
       # Check for correct naming of nodes.
@@ -119,7 +165,6 @@ module Bindgen
         # 1. Check for existence of any constant
         if e.values.empty?
           err = "Enum #{e.name} doesn't have any constants"
-          Log.error { err }
           add_error(enumeration, err)
         end
 
@@ -206,7 +251,6 @@ module Bindgen
       end
 
       private def add_field_error(structure, message)
-        Log.error { message }
         add_error(structure, message)
       end
 
@@ -218,24 +262,15 @@ module Bindgen
         namespace = method.parent || raise "BUG: Method #{method.diagnostics_path} has no parent"
 
         call.arguments.each_with_index do |arg, idx|
-          unless type_reachable?(arg, namespace)
-            err = "Argument #{idx + 1} has unreachable type #{arg.type_name}"
-            Log.error { err }
-            add_error(method, err)
-          end
+          check_type(method, arg, namespace) { "Argument #{idx + 1} has unreachable type #{arg.type_name}" }
         end
 
         unless method.origin.any_constructor?
-          unless type_reachable?(call.result, namespace)
-            err = "Result type #{call.result.type_name} is unreachable"
-            Log.error { err }
-            add_error(method, err)
-          end
+          check_type(method, call.result, namespace) { "Result type #{call.result.type_name} is unreachable" }
         end
 
         if method.origin.variadic? && method.tag?(Graph::Method::EXPLICIT_BIND_TAG).nil?
           err = "Variadic function must be directly bound"
-          Log.error { err }
           add_error(method, err)
         end
       end
@@ -308,9 +343,10 @@ module Bindgen
 
       # Checks if *node* has a valid camel-case name.  If not, adds an error.
       private def check_valid_camel_case_name!(node)
+        return if node.is_a?(Graph::Alias) && @unknown_types.has_key?(node.name)
+
         unless CAMEL_CASE_RX.match(node.name)
           err = "Invalid #{node.kind_name.downcase} camel case name #{node.name.inspect}"
-          Log.error { err }
           add_error(node, err)
         end
       end
@@ -326,7 +362,6 @@ module Bindgen
       private def check_valid_constant_name!(node)
         unless CONSTANT_RX.match(node.name)
           err = "Invalid #{node.kind_name.downcase} constant name #{node.name.inspect}"
-          Log.error { err }
           add_error(node, err)
         end
       end
@@ -340,13 +375,11 @@ module Bindgen
         if node.origin.type.operator?
           unless Regex.union(OPERATOR_METHOD_NAME_RX, METHOD_NAME_RX).match(node.origin.crystal_name)
             err = "Invalid operator method name #{node.origin.crystal_name} for #{node.name.inspect}"
-            Log.error { err }
             add_error(node, err)
           end
         else
           unless METHOD_NAME_RX.match(node.origin.crystal_name)
             err = "Invalid method name #{node.origin.crystal_name} for #{node.name.inspect}"
-            Log.error { err }
             add_error(node, err)
           end
         end
