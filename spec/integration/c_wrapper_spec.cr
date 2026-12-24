@@ -307,6 +307,13 @@ describe "C-specific functionality" do
           Test::Handles.is_open(Test::Handle.new(unwrap: Pointer(Void).null)).should be_false
         end
       end
+
+      context "class listed by the name of its typedef" do
+        it "wraps it" do
+          listed = Test::Handles.listed(7)
+          listed.should be_a(Test::Listed)
+        end
+      end
     end
   end
 end

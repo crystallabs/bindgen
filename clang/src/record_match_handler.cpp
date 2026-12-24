@@ -415,6 +415,17 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 	bool isSignal = false; // Qt signal support
 	int unnamedCount = 0;
 
+	// Names the unnamed member *tag*.  Its type goes by the name of a class
+	// known by a typedef too, like `point_t::Unnamed0`.
+	auto nameMember = [&](clang::TagDecl *tag) {
+		std::string ident = "Unnamed" + std::to_string(unnamedCount++);
+		tag->setDeclName(&tag->getASTContext().Idents.get(ident));
+
+		std::string name = klass.name + "::" + ident;
+		if (TypeHelper::registeredTypeName(recordType)) TypeHelper::registerTypeName(TypeHelper::recordType(tag), name);
+		return name;
+	};
+
 	for (clang::Decl *decl : record->decls()) {
 		if (clang::CXXMethodDecl *method = llvm::dyn_cast<clang::CXXMethodDecl>(decl)) {
 			if (hasUncopyableElements && isDefaultedCopy(method)) continue;
@@ -451,17 +462,12 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 			}
 		} else if (clang::CXXRecordDecl *tag = llvm::dyn_cast<clang::CXXRecordDecl>(decl)) {
 			if (!tag->getIdentifier() && !tag->isLambda()) {
-				std::string ident = "Unnamed" + std::to_string(unnamedCount++);
-				tag->setDeclName(&tag->getASTContext().Idents.get(ident));
-				m_classesToRun.push_back(std::make_pair(tag, klass.name + "::" + ident));
+				m_classesToRun.push_back(std::make_pair(tag, nameMember(tag)));
 			}
 		} else if (clang::EnumDecl *enumeration = llvm::dyn_cast<clang::EnumDecl>(decl)) {
 			if (!enumeration->getIdentifier()) {
-				std::string ident = "Unnamed" + std::to_string(unnamedCount++);
-				enumeration->setDeclName(&enumeration->getASTContext().Idents.get(ident));
-
 				Enum e;
-				e.name = klass.name + "::" + ident;
+				e.name = nameMember(enumeration);
 				e.isAnonymous = true;
 				EnumMatchHandler enumHandler {this->m_document, e.name};
 				if (enumHandler.runOnEnum(e, enumeration)) {

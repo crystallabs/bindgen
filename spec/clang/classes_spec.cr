@@ -194,7 +194,7 @@ describe "clang tool classes feature" do
         },
         "ns::Inner": {typeKind: "Class", isDestructible: false},
         Plain:       {hasDefaultConstructor: true, fields: [{name: "handle"}]},
-        tagged_t:    nil,
+        tagged_t:    {name: "tagged_t", byteSize: 0},
       },
     )
   end
@@ -439,6 +439,25 @@ describe "clang tool classes feature" do
         CPP
       "-c TPoint",
       classes: {TPoint: {name: "TPoint", fields: [{name: "x"}]}},
+    )
+  end
+
+  it "exports a structure listed by the name of its typedef" do
+    clang_tool(
+      <<-CPP,
+        #include "#{PARSER_HELPER}"
+        typedef struct stream_s { int x; struct { int y; } state; struct stream_s *next; } stream;
+        void rewind(stream *s);
+        template struct BindgenInstantiation<0, stream>;
+        CPP
+      "-c stream -f rewind",
+      "classes.stream.name": "stream",
+      "classes.stream.fields": [
+        {name: "x"},
+        {name: "state", baseName: "stream::Unnamed0"},
+        {name: "next", baseName: "stream"},
+      ],
+      "functions.0.arguments": [{baseName: "stream"}],
     )
   end
 

@@ -320,17 +320,24 @@ std::vector<std::pair<size_t, const clang::CXXRecordDecl *>> BindgenASTConsumer:
 		const clang::CXXRecordDecl *record = args[1].getAsType()->getAsCXXRecordDecl();
 		if (!record) continue;
 
-		if (!record->getDefinition() && !llvm::isa<clang::ClassTemplateSpecializationDecl>(record)) {
-			if (anchored(record->getQualifiedNameAsString()) == anchored(ClassList[index]))
-				this->m_classHandlers[index]->runOnDeclaration(record);
-			continue;
-		}
+		// And so is a structure listed by a typedef, like `typedef struct { } Point`
+		// or `typedef struct point_s { } point_t`, unless it's also listed by name.
+		bool instantiation = llvm::isa<clang::ClassTemplateSpecializationDecl>(record) ||
+			RecordMatchHandler::isInstantiation(ClassList[index]);
+		if (!instantiation && record->getIdentifier()) {
+			std::string name = anchored(record->getQualifiedNameAsString());
+			bool byName = name == anchored(ClassList[index]);
+			if (!byName && llvm::any_of(ClassList, [&](const std::string &other) { return anchored(other) == name; }))
+				continue;
 
-		// And so is an unnamed structure known by a typedef, like
-		// `typedef struct { } Point`.
-		bool unnamed = !record->getIdentifier() && record->getTypedefNameForAnonDecl();
-		if (!llvm::isa<clang::ClassTemplateSpecializationDecl>(record) && !unnamed &&
-				!RecordMatchHandler::isInstantiation(ClassList[index])) continue;
+			if (!record->getDefinition()) {
+				if (!byName) TypeHelper::registerTypeName(TypeHelper::recordType(record), ClassList[index]);
+				this->m_classHandlers[index]->runOnDeclaration(record);
+				continue;
+			}
+
+			if (byName) continue;
+		}
 
 		if (record->getDefinition() && !record->isInvalidDecl()) {
 			TypeHelper::registerTypeName(TypeHelper::recordType(record), ClassList[index]);

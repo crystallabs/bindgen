@@ -382,6 +382,10 @@ A class which is declared, but not defined, like the handle types of many C
 libraries (`typedef struct sqlite3 sqlite3;`), gets a wrapper without methods,
 holding the pointer.
 
+A structure can be listed by the name of a typedef, as C libraries often do:
+`z_stream` for `typedef struct z_stream_s { … } z_stream;`.  If it's listed by
+both names, the one of the structure is used.
+
 A typedef naming an instantiation is configured by the typedef's name, which
 the wrapped methods then show.  An instantiation of a member class template
 is configured by its qualified name.

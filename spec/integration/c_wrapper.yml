@@ -15,6 +15,7 @@ processors:
 
 classes:
   opaque_handle: Handle # Declared only
+  listed_t: Listed # Name of a typedef
 
 macros:
   "CONSTANT_(.*)":

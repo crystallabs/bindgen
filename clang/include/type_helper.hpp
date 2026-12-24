@@ -15,7 +15,7 @@ namespace TypeHelper {
 	std::string fullyQualifiedName(const clang::QualType &qt, const clang::ASTContext &ctx);
 
 	// Returns the type of the *record*.
-	clang::QualType recordType(const clang::CXXRecordDecl *record);
+	clang::QualType recordType(const clang::TagDecl *record);
 
 	// Names the type *qt* *name*, regardless of how it's spelled.  Used for
 	// class template instantiations, which are known by the name the user

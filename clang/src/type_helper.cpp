@@ -38,11 +38,11 @@ std::optional<std::string> TypeHelper::registeredTypeName(const clang::QualType 
 	return it->second;
 }
 
-clang::QualType TypeHelper::recordType(const clang::CXXRecordDecl *record) {
+clang::QualType TypeHelper::recordType(const clang::TagDecl *record) {
 #if CLANG_VERSION_MAJOR >= 22
 	return record->getASTContext().getCanonicalTagType(record);
 #else
-	return record->getASTContext().getRecordType(record);
+	return record->getASTContext().getTagDeclType(record);
 #endif
 }
 

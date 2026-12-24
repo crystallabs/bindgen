@@ -157,6 +157,11 @@ typedef struct opaque_handle opaque_handle;
 opaque_handle *handle_open() { return reinterpret_cast<opaque_handle *>(0x1234); }
 bool handle_is_open(opaque_handle *handle) { return handle == handle_open(); }
 
+// Known by the name of its typedef.
+typedef struct listed_s { int value; } listed_t;
+listed_t *handle_listed(int value) { return new listed_t{value}; }
+
+
 string_buffer *buffer_new() { // Constructor
   string_buffer *buf = static_cast<string_buffer *>(malloc(sizeof(string_buffer)));
   buf->ptr = nullptr;
