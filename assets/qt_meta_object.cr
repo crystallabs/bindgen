@@ -356,7 +356,11 @@ end
                 ::%MODULE%::BindgenMeta.cpp_type_name(\{{ pt }}, \{{ class_name }}).to_unsafe, \{{ notify_index.nil? ? -1 : notify_index }}, \{{ ann[:write] ? true : false }},
                 ::%MODULE%::BindgenMeta.enum_type?(\{{ pt }}))
             \{% end %}
-            ::%MODULE%::Binding.bindgen_qt_meta_finish(meta, \{{ @type.superclass }}.bg_meta_object, ::%MODULE%::BindgenHelper.wrap_proc(->\{{ @type }}.bg_metacall(Void*, Int32, Int32, Void**)))
+            # A literal, as `->Foo(T).bg_metacall` doesn't work in a generic class
+            bg_metacall = ->(bg_crystal : Void*, bg_call : Int32, bg_id : Int32, bg_argv : Void**) do
+              \{{ @type }}.bg_metacall(bg_crystal, bg_call, bg_id, bg_argv)
+            end
+            ::%MODULE%::Binding.bindgen_qt_meta_finish(meta, \{{ @type.superclass }}.bg_meta_object, ::%MODULE%::BindgenHelper.wrap_proc(bg_metacall))
             @@bg_meta_object = meta
           end
 
