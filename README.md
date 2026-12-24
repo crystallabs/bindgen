@@ -559,7 +559,9 @@ its children.  When the owner and the object became unreachable in the same
 collection, the GC queued the finalizers of both already, and the one of the
 object would run on freed memory.  So `delete` on a wrapped object runs its
 destructor but leaves the memory to the GC, and the finalizer
-`CrystalGCCleanupWrapper` registers skips an object C++ destroyed.
+`CrystalGCCleanupWrapper` registers skips an object C++ destroyed.  For a class
+without a virtual destructor, or an object allocated without the wrapper, like
+an aggregate, the `operator delete` of `bindgen_helper.hpp` does the same.
 
 The destructor of `CrystalGCCleanupWrapper` also tells the generated module,
 which releases the object from `keep_alive`.  Only objects constructed from

@@ -351,12 +351,31 @@ static void *bindgen_allocate(std::size_t size) noexcept {
   return bindgen_thread_allocates_from_gc() ? GC_MALLOC_UNCOLLECTABLE(size) : std::malloc(size);
 }
 
+/* Is the allocation at *base* of an uncollectable kind of the GC,
+ * `UNCOLLECTABLE` or `AUNCOLLECTABLE` of its private header?  Only
+ * `GC_MALLOC_UNCOLLECTABLE` and `bindgen_allocate` allocate these.
+ */
+static bool bindgen_uncollectable(void *base) noexcept {
+  int kind = GC_get_kind_and_size(base, nullptr);
+  return kind == 2 || kind == 3;
+}
+
+static void bindgen_leave_to_gc(void *base, void *object) noexcept;
+
 static void bindgen_deallocate(void *memory) noexcept {
   if (memory == nullptr) return;
-  if (GC_is_init_called() && GC_is_heap_ptr(memory)) {
+  if (!GC_is_init_called() || !GC_is_heap_ptr(memory)) {
+    std::free(memory);
+    return;
+  }
+
+  // Collectable memory isn't from `bindgen_allocate`: C++ deletes an object
+  // Crystal allocated, whose class has no virtual destructor.
+  void *base = GC_base(memory);
+  if (base == nullptr || bindgen_uncollectable(base)) {
     GC_FREE(memory);
   } else {
-    std::free(memory);
+    bindgen_leave_to_gc(base, memory);
   }
 }
 
@@ -425,15 +444,7 @@ static void bindgen_notify_destroyed(void *object) {
  */
 extern "C" __attribute__((weak)) void *bindgen_kept_key(void *object) {
   void *base = GC_base(object);
-  if (base == nullptr) return nullptr;
-
-  // The uncollectable kinds of the GC, `UNCOLLECTABLE` and `AUNCOLLECTABLE` of
-  // its private header, which only `GC_MALLOC_UNCOLLECTABLE` and the
-  // `operator new` above allocate.
-  int kind = GC_get_kind_and_size(base, nullptr);
-  if (kind == 2 || kind == 3) return nullptr;
-
-  return base;
+  return base == nullptr || bindgen_uncollectable(base) ? nullptr : base;
 }
 
 /* The bookkeeping of an object constructed from Crystal, the first base of
@@ -510,6 +521,23 @@ static BindgenGCObject *bindgen_gc_object(const void *self) {
   auto *object = static_cast<BindgenGCObject *>(base);
   if (object->bindgen_check != BindgenGCObject::bindgen_check_for(object)) return nullptr;
   return object;
+}
+
+/* Called by `operator delete` for the *object* C++ code just destroyed, in the
+ * collectable allocation at *base*.  The GC must neither finalize the object
+ * again, nor may an allocation with a finalizer be freed, so it reclaims the
+ * memory once nothing refers to it, see
+ * `CrystalGCCleanupWrapper::operator delete`.
+ */
+static void bindgen_leave_to_gc(void *base, void *object) noexcept {
+  GC_register_finalizer_ignore_self(base, nullptr, nullptr, nullptr, nullptr);
+
+  if (BindgenGCObject *gc_object = bindgen_gc_object(base)) {
+    if (gc_object->bindgen_destroyed) return;
+    gc_object->bindgen_destroyed = true; // The finalizer may be queued already
+  }
+
+  bindgen_notify_destroyed(object);
 }
 
 extern "C" __attribute__((weak)) void bindgen_set_crystal_object(void *object, void *crystal) {

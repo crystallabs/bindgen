@@ -305,6 +305,34 @@ describe "keeping objects passed to C++ alive" do
           Test::Mutual.destroyed.should eq(200)
         end
 
+        it "skips the finalizer of a deleted object without a virtual destructor" do
+          destroyed = Test::Token.destroyed
+          leaving do
+            200.times do |i|
+              Test::Token.destroy(Test::Token.new(i))
+              Test::Token.destroy(Test::Token.make(i))
+            end
+          end
+          Test::Token.destroyed.should eq(destroyed + 400)
+          collect_garbage
+          Test::Token.destroyed.should eq(destroyed + 400)
+        end
+
+        it "skips the finalizer of a deleted aggregate" do
+          leaving { 200.times { |i| Test::TokenBox.destroy(Test::TokenBox.new(number: i, token: Test::Token.new(i))) } }
+          collect_garbage
+          # Destroying the token of a box again would make it negative
+          Test::Token.alive.should be >= 0
+        end
+
+        it "releases a deleted object without a virtual destructor" do
+          token = Test::Token.new(1)
+          Test::BindgenHelper.keep_alive(token)
+          Test::BindgenHelper.kept_alive?(token).should be_true
+          Test::Token.destroy(token)
+          Test::BindgenHelper.kept_alive?(token).should be_false
+        end
+
         it "releases an object its owner deleted" do
           owner = Test::Owner.new
           counted = Test::Counted.new
