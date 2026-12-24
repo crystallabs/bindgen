@@ -187,7 +187,7 @@ static clang::QualType resugarAliasArguments(clang::QualType qt, const clang::Te
 #if CLANG_VERSION_MAJOR >= 22
 	clang::QualType rebuilt = ctx.getTemplateSpecializationType(tmpl->getKeyword(), tmpl->getTemplateName(), arguments, {});
 #else
-	clang::QualType rebuilt = ctx.getTemplateSpecializationType(tmpl->getTemplateName(), arguments);
+	clang::QualType rebuilt = ctx.getTemplateSpecializationType(tmpl->getTemplateName(), arguments, {});
 #endif
 	return ctx.getQualifiedType(rebuilt, quals);
 }
