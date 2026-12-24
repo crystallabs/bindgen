@@ -389,6 +389,50 @@ private:
 	llvm::SmallPtrSet<const clang::CXXRecordDecl *, 8> m_visited;
 };
 
+// Can *record* be constructed by a constructor inherited from *base*, which
+// initializes nothing else?
+static bool canInheritConstructors(const clang::CXXRecordDecl *record, const clang::CXXRecordDecl *base) {
+	auto isInitialized = [](clang::QualType type) {
+		if (type->isReferenceType()) return false;
+
+		const clang::CXXRecordDecl *typeRecord = type->getBaseElementTypeUnsafe()->getAsCXXRecordDecl();
+		if (!typeRecord) return !type.isConstQualified();
+
+		typeRecord = typeRecord->getDefinition();
+		if (!typeRecord || !typeRecord->hasDefaultConstructor()) return false;
+		return llvm::none_of(typeRecord->ctors(), [](const clang::CXXConstructorDecl *ctor) {
+			return ctor->isDefaultConstructor() && (ctor->isDeleted() || ctor->getAccess() == clang::AS_private);
+		});
+	};
+
+	for (const clang::CXXBaseSpecifier &specifier : record->bases()) {
+		const clang::CXXRecordDecl *other = specifier.getType()->getAsCXXRecordDecl();
+		if (!other || specifier.isVirtual()) return false;
+		if (other->getCanonicalDecl() != base->getCanonicalDecl() && !isInitialized(specifier.getType())) return false;
+	}
+
+	return llvm::all_of(record->fields(), [&](const clang::FieldDecl *field) {
+		return field->hasInClassInitializer() || isInitialized(field->getType());
+	});
+}
+
+// Does *record* inherit the constructor *ctor* by `using Base::Base;`?  It
+// doesn't if it has one of the same arguments itself.
+static bool inheritsConstructor(const clang::CXXRecordDecl *record, const clang::CXXConstructorDecl *ctor) {
+	if (ctor->isDefaultConstructor() || ctor->isCopyOrMoveConstructor()) return false;
+	if (ctor->getParent()->isDependentType() || !canInheritConstructors(record, ctor->getParent())) return false;
+
+	clang::ASTContext &ctx = record->getASTContext();
+	return llvm::none_of(record->ctors(), [&](const clang::CXXConstructorDecl *own) {
+		if (own->isInheritingConstructor() || own->getNumParams() != ctor->getNumParams()) return false;
+
+		for (unsigned i = 0; i < own->getNumParams(); i++) {
+			if (!ctx.hasSameUnqualifiedType(own->getParamDecl(i)->getType(), ctor->getParamDecl(i)->getType())) return false;
+		}
+		return true;
+	});
+}
+
 bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *record) {
 	const auto *typeInfoResult = m_document.findTypeInfoResult(klass.name);
 
@@ -450,6 +494,10 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 		if (clang::CXXMethodDecl *method = llvm::dyn_cast<clang::CXXMethodDecl>(decl)) {
 			if (hasUncopyableElements && isDefaultedCopy(method)) continue;
 
+			// Made up by Clang for those used in a header, see `UsingDecl` below.
+			auto *ctor = llvm::dyn_cast<clang::CXXConstructorDecl>(method);
+			if (ctor && ctor->isInheritingConstructor()) continue;
+
 			Method m;
 			if (runOnMethod(m, klass, method, isSignal)) {
 				klass.methods.push_back(m);
@@ -459,12 +507,15 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 			// `lock` of Qt 5's `QRecursiveMutex : private QMutex`.
 			for (clang::UsingShadowDecl *shadow : usingDecl->shadows()) {
 				clang::CXXMethodDecl *method = llvm::dyn_cast<clang::CXXMethodDecl>(shadow->getTargetDecl());
-				if (!method || llvm::isa<clang::CXXConstructorDecl>(method)) continue;
+				if (!method) continue;
+
+				auto *ctor = llvm::dyn_cast<clang::CXXConstructorDecl>(method);
+				if (ctor && !inheritsConstructor(record, ctor)) continue;
 
 				Method m;
 				if (runOnMethod(m, klass, method, isSignal)) {
 					m.className = klass.name;
-					m.access = shadow->getAccess();
+					m.access = ctor ? ctor->getAccess() : shadow->getAccess();
 					klass.methods.push_back(m);
 				}
 			}
