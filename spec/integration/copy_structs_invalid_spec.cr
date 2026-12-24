@@ -140,9 +140,9 @@ describe "copied structure validation" do
   end
 
   it "rejects bit-fields of types other than integers and bool" do
-    code, errors = copy_structures("WideCharBitField")
+    code, errors = copy_structures("Int128BitField")
     code.should eq(1)
-    errors.should contain(%(Can't copy structure of class "WideCharBitField": The bit-field "c" has the unsupported type wchar_t))
+    errors.should contain(%(Can't copy structure of class "Int128BitField": The bit-field "c" has the unsupported type __int128))
   end
 
   it "rejects bit-fields in a packed structure" do

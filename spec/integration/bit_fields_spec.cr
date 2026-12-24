@@ -74,6 +74,15 @@ describe "bit-fields of copied structures" do
         Test::Funcs.sizes_sum(sizes).should eq(1995)
       end
 
+      it "supports bit-fields of character types" do
+        chars = Test::Funcs.chars_make
+        chars.wide.should eq('a'.ord)
+        chars.c32.should eq(0x1F600)
+        chars.wide = 'b'.ord
+        chars.c32 = 1_u32
+        Test::Funcs.chars_sum(chars).should eq('b'.ord + 1)
+      end
+
       it "has no setter for a constant bit-field" do
         constants = Test::Funcs.constants_make
         constants.fixed.should eq(9u32)

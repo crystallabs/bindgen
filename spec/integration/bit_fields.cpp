@@ -34,6 +34,23 @@ long sizes_sum(Sizes sizes) {
   return sizes.size + sizes.delta;
 }
 
+// Bit-fields of character types.
+struct Chars {
+  wchar_t wide : 10;
+  char32_t c32 : 22;
+};
+
+Chars chars_make() {
+  Chars chars;
+  chars.wide = L'a';
+  chars.c32 = 0x1F600;
+  return chars;
+}
+
+long chars_sum(Chars chars) {
+  return chars.wide + chars.c32;
+}
+
 // A structure with constant bit-fields, which have no setter.
 struct Constants {
   const unsigned fixed : 4;

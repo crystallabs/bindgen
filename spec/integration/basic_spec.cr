@@ -114,6 +114,21 @@ describe "a basic C++ wrapper" do
           init.check.should be_true
         end
 
+        it "wraps the character types" do
+          subject = Test::Builtins.new
+          subject.next16.should eq('b'.ord)
+          subject.next32(0x1F600_u32).should eq(0x1F601)
+          subject.next_wide(5).should eq(6)
+        end
+
+        it "drops methods using a type Crystal has no counterpart for" do
+          names = {{ Test::Builtins.methods.map(&.name.stringify) }}
+          names.should contain("kept")
+          {"dropped", "dropped=", "long_double", "take_long_double"}.each do |name|
+            names.should_not contain(name)
+          end
+        end
+
         it "keeps the prefix of a name which isn't one without it" do
           subject = Test::Names.new
           subject.get_2d.should eq(2)

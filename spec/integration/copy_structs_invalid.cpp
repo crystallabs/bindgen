@@ -128,8 +128,8 @@ struct AnonymousBitFields {
 };
 
 // Only bit-fields of integer types and `bool` are supported.
-struct WideCharBitField {
-  wchar_t c : 8;
+struct Int128BitField {
+  __int128 c : 8;
 };
 
 // Packed bit-fields are packed with the members after them bit by bit.

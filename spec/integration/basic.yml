@@ -8,6 +8,7 @@ classes:
   Clock: Clock
   Init: Init
   Names: Names
+  Builtins: Builtins
   Flags: Flags
   Deduced: Deduced
   Deduced::Inner: DeducedInner

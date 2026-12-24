@@ -8,6 +8,7 @@ classes:
   Constants: Constants
   Hosted: Hosted
   Sizes: Sizes
+  Chars: Chars
   Variant: Variant
   ZeroWidth: ZeroWidth
   AnonymousMember: AnonymousMember
@@ -22,5 +23,6 @@ types:
   Variant: { copy_structure: true, generate_binding: false, generate_wrapper: false, bit_fields: Inline }
   ZeroWidth: { copy_structure: true, generate_binding: false, generate_wrapper: false, bit_fields: Inline }
   Sizes: { copy_structure: true, generate_binding: false, generate_wrapper: false, bit_fields: Inline }
+  Chars: { copy_structure: true, generate_binding: false, generate_wrapper: false, bit_fields: Inline }
   Hosted: { copy_structure: true, bit_fields: Inline }
   AnonymousMember: { copy_structure: true, generate_binding: false, generate_wrapper: false, bit_fields: Inline }

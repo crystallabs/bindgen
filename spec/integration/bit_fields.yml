@@ -8,6 +8,7 @@ classes:
   Constants: Constants
   Hosted: Hosted
   Sizes: Sizes
+  Chars: Chars
   Variant: Variant
   ZeroWidth: ZeroWidth
 
@@ -20,4 +21,5 @@ types:
   Variant: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   ZeroWidth: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   Sizes: { copy_structure: true, generate_binding: false, generate_wrapper: false }
+  Chars: { copy_structure: true, generate_binding: false, generate_wrapper: false }
   Hosted: { copy_structure: true }

@@ -273,6 +273,18 @@ struct Init {
   bool check() { return ready; }
 };
 
+// Built-in types beyond the integers, and some Crystal has no type for.
+struct Builtins {
+  double kept = 1.5;
+  long double dropped = 1.5;
+
+  char16_t next16(char16_t c = u'a') { return c + 1; }
+  char32_t next32(char32_t c) { return c + 1; }
+  wchar_t nextWide(wchar_t c) { return c + 1; }
+  long double longDouble() { return 1.5; }
+  void takeLongDouble(const long double *) { }
+};
+
 // Names whose prefix can't be removed, and names of pseudo-methods.
 struct Names {
   bool initialize = true;
