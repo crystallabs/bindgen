@@ -14,6 +14,7 @@
 #include <QtCore/QMetaMethod>
 #include <QtCore/QString>
 #include <QtCore/QByteArray>
+#include <QtCore/QVarLengthArray>
 #include <QtCore/QCoreApplication>
 #include <cstring>
 #include <new>
@@ -676,22 +677,25 @@ BINDGEN_QT_C int bindgen_qt_signal_index(BindgenQtMetaObject *meta, int local) {
  * arguments, see `BindgenQtArg`.
  */
 BINDGEN_QT_C void bindgen_qt_activate(QObject *sender, BindgenQtMetaObject *meta, int local, BindgenQtArg *args, int count) {
-  std::vector<void *> argv(static_cast<size_t>(count) + 1, nullptr);
+  QVarLengthArray<void *, 8> argv(count + 1);
+  argv[0] = nullptr; // No result
+
+  // `argv` points into these: They must not grow beyond the space reserved.
   std::vector<QString> strings;
   std::vector<QByteArray> bytes;
-  strings.reserve(static_cast<size_t>(count));
-  bytes.reserve(static_cast<size_t>(count));
 
   for (int i = 0; i < count; ++i) {
     switch (args[i].kind) {
     case 1: {
       const CrystalString *s = static_cast<const CrystalString *>(args[i].pointer);
+      if (strings.empty()) strings.reserve(static_cast<size_t>(count));
       strings.push_back(QString::fromUtf8(s->ptr, static_cast<int>(s->size)));
       argv[i + 1] = &strings.back();
       break;
     }
     case 2: {
       const CrystalString *s = static_cast<const CrystalString *>(args[i].pointer);
+      if (bytes.empty()) bytes.reserve(static_cast<size_t>(count));
       bytes.push_back(QByteArray(s->ptr, static_cast<int>(s->size)));
       argv[i + 1] = &bytes.back();
       break;
