@@ -241,6 +241,7 @@ end
             block.call({% for a, i in decl.args %}::%MODULE%::BindgenMeta.arg({{ a.type }}, bg_argv[{{ i + 1 }}]), {% end %})
           end
         end
+        ::%MODULE%::BindgenHelper.keep_alive(self)
         bg_index = ::%MODULE%::Binding.bindgen_qt_signal_index({{ @type }}.bg_meta_object, BG_SIGNAL_{{ decl.name.upcase }})
         ::%MODULE%::%CONNECTION%.new(unwrap: ::%MODULE%::Binding.bindgen_qt_connect(to_unsafe.as(Void*), bg_index, type.to_i, ::%MODULE%::BindgenHelper.wrap_proc(bg_proc)))
       end
