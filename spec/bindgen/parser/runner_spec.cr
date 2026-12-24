@@ -31,6 +31,11 @@ describe Bindgen::Parser::Runner do
       arguments[5..8].should eq(["-m", "^FOO_(\\w+)$|BAR", "-f", ""])
       arguments.last.should eq("-I/my project/include")
     end
+
+    it "leaves out an include path which is empty" do
+      arguments = shell_arguments(runner(includes: %([ "{BINDGEN_SPEC_UNSET}", "%/include" ])))
+      arguments.select(&.starts_with?("-I")).should eq(["-I/my project/include"])
+    end
   end
 
   describe "#run" do

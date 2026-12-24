@@ -90,11 +90,11 @@ module Bindgen
         end
       end
 
-      # Returns the `-I` paths with template expansion to the project root.
+      # Returns the `-I` paths with template expansion to the project root.  One
+      # may be empty, if it's a variable which isn't set: A bare `-I` would take
+      # the next argument as its path.
       private def template_include_paths
-        @config.includes.map do |path|
-          Util.template(path, @project_root)
-        end
+        @config.includes.map { |path| Util.template(path, @project_root) }.reject(&.empty?)
       end
     end
   end
