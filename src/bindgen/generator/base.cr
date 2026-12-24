@@ -24,6 +24,13 @@ module Bindgen
       # Name of the current output section
       @current_section : String?
 
+      # Name of the section taking what's written before the first
+      # `#begin_section`, if the output is split among multiple files.
+      @default_section = "main"
+
+      # Paths of the files written so far.
+      @written_files = Set(String).new
+
       def initialize(@user_config : Configuration, @config : Configuration::Generator, @db : TypeDatabase)
         @io = IO::Memory.new # Dummy IO
       end
@@ -37,13 +44,14 @@ module Bindgen
       # override `@depth`.
       def write_all(node : Graph::Container, io : IO? = nil, depth : Int32 = 0)
         single_file_config = false
+        @default_section = node.name
 
         if io # Inherit existing IO?
           @io.close
           @io = io
           @depth = depth
           single_file_config = true
-        elsif !@config.output.includes?('%') # Single-file configuration
+        elsif !split_output? # Single-file configuration
           open_output Util.template(@config.output, replacement: nil)
           single_file_config = true
         end
@@ -88,10 +96,10 @@ module Bindgen
       end
 
       # Leaves the current section, and enters section *name*.  The output file
-      # is changed if configured.
+      # is changed if configured.  Sections of the same name, like of `A::Foo`
+      # and `B::Foo`, share a file.
       protected def begin_section(name : String)
-        # Check if the user configured a multi-file setup.
-        return unless @config.output.includes?('%')
+        return unless split_output?
         return if @current_section == name
 
         # Leave current section
@@ -103,7 +111,19 @@ module Bindgen
         @current_section = name
         partial_name = name.underscore.gsub(/[^a-z0-9_]/i, "_")
         full_path = Util.template(@config.output, partial_name)
-        open_output full_path
+
+        if @written_files.add?(full_path)
+          open_output full_path
+          enter_section name
+        else
+          @io.close
+          @io = File.open(full_path, "a")
+        end
+      end
+
+      # Did the user configure a multi-file setup?
+      protected def split_output? : Bool
+        @config.output.includes?('%')
       end
 
       # Closes the old `@io`, and opens a new one at *full_path*.  Do not use
@@ -129,6 +149,8 @@ module Bindgen
       # Prints *text* into the current output, adhering to the current indention
       # depth.  Multi-line text is supported, too.
       def puts(text : String)
+        begin_section(@default_section) if @current_section.nil?
+
         indention = INDENTION * @depth
         @io.puts(indention + text.gsub("\n", "\n#{indention}"))
       end

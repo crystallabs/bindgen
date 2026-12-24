@@ -21,8 +21,24 @@ module Bindgen
         Float64 => "double",
       }
 
+      # The typedefs written to each file, if the output is split.
+      @aliases = [] of Graph::Alias
+
       def write(node : Graph::Container)
+        collect_aliases(node) if split_output?
         visit_children(node)
+      end
+
+      # Collects the typedefs inside *node*, like of containers.
+      private def collect_aliases(node : Graph::Container)
+        node.nodes.each do |child|
+          case child
+          when Graph::Library          then next
+          when Graph::PlatformSpecific then collect_aliases(child) if child.platforms.includes?(PLATFORM)
+          when Graph::Container        then collect_aliases(child)
+          when Graph::Alias            then @aliases << child
+          end
+        end
       end
 
       # Add additional includes
@@ -33,6 +49,7 @@ module Bindgen
         end
 
         puts ""
+        @aliases.each { |alias_name| write_alias(alias_name) }
       end
 
       def visit_platform_specific(specific)
@@ -55,6 +72,10 @@ module Bindgen
       end
 
       def visit_alias(alias_name)
+        write_alias(alias_name) unless split_output? # Else written already
+      end
+
+      private def write_alias(alias_name)
         typer = Bindgen::Cpp::Typename.new
         type_name = typer.full(alias_name.origin)
         puts "typedef #{type_name} #{alias_name.name};"
