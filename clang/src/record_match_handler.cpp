@@ -264,7 +264,7 @@ bool RecordMatchHandler::runOnRecord(Class &klass, const clang::CXXRecordDecl *r
 				klass.fields.push_back(f);
 			}
 		} else if (clang::CXXRecordDecl *tag = llvm::dyn_cast<clang::CXXRecordDecl>(decl)) {
-			if (!tag->getIdentifier()) {
+			if (!tag->getIdentifier() && !tag->isLambda()) {
 				std::string ident = "Unnamed" + std::to_string(unnamedCount++);
 				tag->setDeclName(&tag->getASTContext().Idents.get(ident));
 				m_classesToRun.push_back(std::make_pair(tag, klass.name + "::" + ident));

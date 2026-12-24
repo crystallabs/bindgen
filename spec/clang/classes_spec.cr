@@ -306,4 +306,21 @@ describe "clang tool classes feature" do
       classes: {Taken: {methods: [{name: "get"}, {name: "plain"}]}},
     )
   end
+
+  it "tells the type of a lambda from an unnamed structure" do
+    clang_tool(
+      <<-CPP,
+        struct Lambda {
+          int x = [] { return 1; }();
+          struct { int inner; } s;
+        };
+        CPP
+      "-c Lambda",
+      flags: "-std=c++17",
+      classes: {
+        "Lambda::Unnamed0": {fields: [{name: "inner"}]},
+        "Lambda::Unnamed1": nil,
+      },
+    )
+  end
 end
