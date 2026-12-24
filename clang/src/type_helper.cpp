@@ -440,10 +440,24 @@ Argument TypeHelper::processFunctionParameter(const clang::ParmVarDecl *decl) {
 	return arg;
 }
 
-static bool describesStringClass(const clang::CXXConstructorDecl *ctorDecl) {
-	std::string name = ctorDecl->getParent()->getQualifiedNameAsString();
+static bool isStringClass(const clang::CXXRecordDecl *record) {
+	std::string name = record->getQualifiedNameAsString();
 	// Newer Clang versions don't print the inline namespace.
 	return name == "std::basic_string" || name == "std::__cxx11::basic_string" || name == "std::__1::basic_string";
+}
+
+static bool describesStringClass(const clang::CXXConstructorDecl *ctorDecl) {
+	return isStringClass(ctorDecl->getParent());
+}
+
+// Is *qt* a string, so a literal is its value?  Another class may be
+// constructed from one, like a `Path` from `"/tmp"`.
+static bool isStringType(const clang::QualType &qt) {
+	clang::QualType type = qt.getNonReferenceType();
+	if (type->isPointerType()) return type->getPointeeType()->isCharType();
+
+	const clang::CXXRecordDecl *record = type->getAsCXXRecordDecl();
+	return record && isStringClass(record);
 }
 
 static bool stringLiteralFromExpression(LiteralData &literal, const clang::Expr *expr) {
@@ -530,7 +544,7 @@ bool TypeHelper::readValue(LiteralData &literal, const clang::QualType &qt,
 
 	if (!expr->EvaluateAsRValue(result, ctx)) {
 		// Failed to evaluate - Try to unpack this expression
-		return stringLiteralFromExpression(literal, expr);
+		return isStringType(qt) && stringLiteralFromExpression(literal, expr);
 	}
 
 	if (result.HasSideEffects || result.HasUndefinedBehavior) {

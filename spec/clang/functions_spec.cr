@@ -237,4 +237,18 @@ describe "clang tool functions feature" do
       functions: [{name: "getThis"}],
     )
   end
+
+  it "exports a string default of string types only" do
+    clang_tool(
+      <<-CPP,
+        #include <string>
+        struct Path { Path(const std::string &); };
+        void strings(std::string a = "one", const std::string &b = std::string("two"), Path c = std::string("three"));
+        CPP
+      "-f strings",
+      functions: [
+        {name: "strings", arguments: [{value: "one"}, {value: "two"}, {hasDefault: true, value: nil}]},
+      ],
+    )
+  end
 end
